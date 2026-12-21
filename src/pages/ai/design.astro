@@ -1,0 +1,131 @@
+---
+import DashboardLayout from '../../layouts/DashboardLayout.astro';
+import { FORMAT_PRESETS } from '../../lib/editor/catalog';
+---
+
+<DashboardLayout title="AI Design Generator | Zubizi Graphic Design" activeNav="ai">
+  <span slot="topbar-left" style="font-weight:700;font-size:0.95rem;">AI Design Generator</span>
+
+  <div id="ad-status-banner" class="provider-notice">
+    <div><strong>Checking text AI provider status…</strong></div>
+  </div>
+
+  <div class="card" style="padding:1.4rem;display:flex;flex-direction:column;gap:1rem;max-width:780px;">
+    <div>
+      <h1 style="font-size:1.5rem;">Generate an Editable Design Brief &amp; Canvas</h1>
+      <p class="secondary" style="font-size:0.9rem;margin-top:0.2rem;">When a text AI provider is connected, Zubizi AI generates structured copy, color palettes, and layout hierarchy straight into the editor.</p>
+    </div>
+    <form id="ad-form" style="display:flex;flex-direction:column;gap:0.9rem;">
+      <div class="field">
+        <label class="field-label" for="ad-prompt">What are you designing?</label>
+        <textarea id="ad-prompt" class="textarea" placeholder="e.g. Modern Instagram launch ad for an artisan cold-brew coffee brand targeting young creatives" required></textarea>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;">
+        <div class="field">
+          <label class="field-label" for="ad-format">Format</label>
+          <select id="ad-format" class="select input-sm">
+            {FORMAT_PRESETS.filter((p) => p.kind === 'design' && p.id !== 'custom').map((p) => (
+              <option value={`${p.width}x${p.height}|${p.label}`}>{p.label} ({p.width}×{p.height})</option>
+            ))}
+          </select>
+        </div>
+        <div class="field">
+          <label class="field-label" for="ad-tone">Tone</label>
+          <select id="ad-tone" class="select input-sm">
+            <option>Modern &amp; Premium</option>
+            <option>Bold &amp; Energetic</option>
+            <option>Minimalist Editorial</option>
+            <option>Warm &amp; Friendly</option>
+          </select>
+        </div>
+      </div>
+      <div style="display:flex;gap:0.6rem;flex-wrap:wrap;">
+        <button type="submit" class="btn btn-primary" id="ad-gen-btn">Generate with Zubizi AI</button>
+        <button type="button" class="btn btn-secondary" id="ad-local-btn">Create Local Blueprint (No AI)</button>
+      </div>
+    </form>
+    <div id="ad-result"></div>
+  </div>
+</DashboardLayout>
+
+<script>
+  import { createProject, createShapeElement, createTextElement } from '../../lib/editor/defaults';
+  import { saveProject } from '../../lib/storage/localStore';
+  import { fetchProviderStatus, showToast } from '../../scripts/shared/ui';
+
+  const banner = document.getElementById('ad-status-banner')!;
+  const resultEl = document.getElementById('ad-result')!;
+
+  void fetchProviderStatus().then((st) => {
+    if (st?.text?.configured) {
+      banner.classList.add('is-connected');
+      banner.innerHTML = `<div><strong>Connected to ${st.text.activeProvider}</strong>AI Design Generator will build structured layouts live from your prompt.</div>`;
+    } else {
+      banner.innerHTML = `<div><strong>No AI provider connected</strong>Use <em>Create Local Blueprint</em> for an instant non-AI starter layout, or connect a provider in <code>.env</code> for AI-generated design briefs.</div>`;
+    }
+  });
+
+  const openCanvasWithBrief = (brief: { headline: string; eyebrow: string; subheadline: string; cta: string; palette: { bg: string; primary: string; accent: string; text: string } }, width: number, height: number, title: string) => {
+    const prj = createProject({ title, width, height });
+    const bg = prj.pages[0].background;
+    bg.mode = 'solid';
+    bg.color = brief.palette.bg || '#1F1338';
+    const pad = Math.round(width * 0.08);
+    prj.pages[0].elements.push(
+      createShapeElement('circle', { x: Math.round(width * 0.62), y: Math.round(-height * 0.12), width: Math.round(width * 0.56), height: Math.round(width * 0.56), fill: brief.palette.accent || '#ED6126', opacity: 0.25 }),
+      createTextElement({ x: pad, y: Math.round(height * 0.14), width: width - pad * 2, height: 48, text: brief.eyebrow.toUpperCase(), fontSize: Math.max(16, Math.round(width * 0.022)), fontWeight: 700, letterSpacing: 3, color: brief.palette.accent || '#ED6126' }),
+      createTextElement({ x: pad, y: Math.round(height * 0.23), width: width - pad * 2, height: Math.round(height * 0.28), text: brief.headline, fontSize: Math.max(36, Math.round(width * 0.085)), fontWeight: 800, lineHeight: 1.05, color: brief.palette.text || '#FFFFFF' }),
+      createTextElement({ x: pad, y: Math.round(height * 0.54), width: Math.round((width - pad * 2) * 0.85), height: Math.round(height * 0.16), text: brief.subheadline, fontSize: Math.max(18, Math.round(width * 0.032)), fontWeight: 400, lineHeight: 1.45, color: brief.palette.text || '#DDD6FE', opacity: 0.85 }),
+      createShapeElement('pill', { x: pad, y: Math.round(height * 0.74), width: Math.round(width * 0.34), height: Math.max(54, Math.round(height * 0.08)), fill: brief.palette.primary || '#7C3AED' }),
+      createTextElement({ x: pad + 16, y: Math.round(height * 0.74 + Math.max(54, height * 0.08) * 0.28), width: Math.round(width * 0.34) - 32, height: 40, text: brief.cta, fontSize: Math.max(16, Math.round(width * 0.024)), fontWeight: 700, textAlign: 'center', color: '#FFFFFF' })
+    );
+    saveProject(prj);
+    window.location.href = `/editor/${prj.id}`;
+  };
+
+  document.getElementById('ad-local-btn')?.addEventListener('click', () => {
+    const prompt = (document.getElementById('ad-prompt') as HTMLTextAreaElement).value.trim() || 'Brand Campaign';
+    const [dim, label] = (document.getElementById('ad-format') as HTMLSelectElement).value.split('|');
+    const [w, h] = dim.split('x').map(Number);
+    openCanvasWithBrief(
+      {
+        eyebrow: 'New Campaign',
+        headline: prompt.split(' ').slice(0, 5).join(' '),
+        subheadline: prompt,
+        cta: 'LEARN MORE',
+        palette: { bg: '#1F1338', primary: '#7C3AED', accent: '#ED6126', text: '#FFFFFF' },
+      },
+      w,
+      h,
+      `${label} Blueprint`
+    );
+  });
+
+  document.getElementById('ad-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const prompt = (document.getElementById('ad-prompt') as HTMLTextAreaElement).value.trim();
+    const [dim, label] = (document.getElementById('ad-format') as HTMLSelectElement).value.split('|');
+    const [w, h] = dim.split('x').map(Number);
+    const tone = (document.getElementById('ad-tone') as HTMLSelectElement).value;
+    const btn = document.getElementById('ad-gen-btn') as HTMLButtonElement;
+    btn.disabled = true;
+    btn.textContent = 'Generating…';
+    try {
+      const res = await fetch('/api/ai/design', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt, format: label, width: w, height: h, tone }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok || !data.brief) {
+        resultEl.innerHTML = `<div class="provider-notice"><div><strong>AI provider unavailable</strong>${String(data.error || 'No provider connected.').replace(/</g, '&lt;')}</div></div>`;
+        showToast('No AI provider connected', 'error');
+      } else {
+        openCanvasWithBrief(data.brief, w, h, data.brief.headline || label);
+      }
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Generate with Zubizi AI';
+    }
+  });
+</script>

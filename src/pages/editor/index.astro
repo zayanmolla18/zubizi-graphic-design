@@ -1,0 +1,8 @@
+---
+import GraphicEditor from '../../components/editor/GraphicEditor.astro';
+
+const templateId = Astro.url.searchParams.get('template') || '';
+const idParam = Astro.url.searchParams.get('id') || '';
+---
+
+<GraphicEditor projectId={idParam} initialTemplateId={templateId} />

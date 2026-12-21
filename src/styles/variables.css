@@ -1,0 +1,189 @@
+@layer reset, base, theme, layout, components, utilities;
+
+@layer theme {
+  :root {
+    color-scheme: light dark;
+
+    &:has(> head > meta[name="color-scheme"][content="dark"]) {
+      color-scheme: dark;
+    }
+    &:has(> head > meta[name="color-scheme"][content="light"]) {
+      color-scheme: light;
+    }
+
+    /* Official Zubizi Brand Typography: Raleway */
+    --font-display: 'Raleway', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --font-sans: 'Raleway', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+
+    /* Official Zubizi Brand Palette (matching zubizi.com + requested palette) */
+    --zb-orange: #ed6126;
+    --zb-orange-hover: #d54f15;
+    --zb-orange-soft-light: #fff0e9;
+    --zb-orange-soft-dark: #361b10;
+
+    --zb-midnight: #201439;
+    --zb-midnight-elevated: #2c1c4d;
+    --zb-violet: #201439;
+    --zb-violet-hover: #2d1e50;
+    --zb-violet-bright: #ed6126;
+    --zb-indigo: #322157;
+    --zb-blue: #ed6126;
+    --zb-blue-deep: #201439;
+
+    --zb-charcoal: #222222;
+    --zb-light-gray: #f0f0f0;
+
+    --zb-success-light: #047857;
+    --zb-success-dark: #34d399;
+    --zb-warning-light: #b45309;
+    --zb-warning-dark: #fbbf24;
+    --zb-danger-light: #be123c;
+    --zb-danger-dark: #fb7185;
+
+    /* Raw Light (#f0f0f0) / Dark (#222222) Surfaces */
+    --bg-canvas-light: #f0f0f0;
+    --bg-canvas-dark: #222222;
+
+    --bg-surface-light: #ffffff;
+    --bg-surface-dark: #2b2b2b;
+
+    --bg-surface-elevated-light: #ffffff;
+    --bg-surface-elevated-dark: #323232;
+
+    --bg-subtle-light: #e5e5e5;
+    --bg-subtle-dark: #2f2840;
+
+    --bg-muted-light: #dcdcdc;
+    --bg-muted-dark: #3a334c;
+
+    --text-primary-light: #201439;
+    --text-primary-dark: #f0f0f0;
+
+    --text-secondary-light: #3b3548;
+    --text-secondary-dark: #d1ced8;
+
+    --text-muted-light: #5e586b;
+    --text-muted-dark: #a6a0b4;
+
+    --border-light: #d4d1dc;
+    --border-dark: #3e3a4a;
+
+    --border-strong-light: #b5b0c2;
+    --border-strong-dark: #57506a;
+
+    --brand-accent-light: #ed6126;
+    --brand-accent-dark: #ed6126;
+
+    /* Fallback Assignments */
+    --bg-canvas: var(--bg-canvas-light);
+    --bg-surface: var(--bg-surface-light);
+    --bg-surface-elevated: var(--bg-surface-elevated-light);
+    --bg-subtle: var(--bg-subtle-light);
+    --bg-muted: var(--bg-muted-light);
+    --text-primary: var(--text-primary-light);
+    --text-secondary: var(--text-secondary-light);
+    --text-muted: var(--text-muted-light);
+    --border-subtle: var(--border-light);
+    --border-strong: var(--border-strong-light);
+    --brand-accent: var(--brand-accent-light);
+    --zb-orange-soft: var(--zb-orange-soft-light);
+    --status-success: var(--zb-success-light);
+    --status-warning: var(--zb-warning-light);
+    --status-danger: var(--zb-danger-light);
+
+    @media (prefers-color-scheme: dark) {
+      --bg-canvas: var(--bg-canvas-dark);
+      --bg-surface: var(--bg-surface-dark);
+      --bg-surface-elevated: var(--bg-surface-elevated-dark);
+      --bg-subtle: var(--bg-subtle-dark);
+      --bg-muted: var(--bg-muted-dark);
+      --text-primary: var(--text-primary-dark);
+      --text-secondary: var(--text-secondary-dark);
+      --text-muted: var(--text-muted-dark);
+      --border-subtle: var(--border-dark);
+      --border-strong: var(--border-strong-dark);
+      --brand-accent: var(--brand-accent-dark);
+      --zb-orange-soft: var(--zb-orange-soft-dark);
+      --status-success: var(--zb-success-dark);
+      --status-warning: var(--zb-warning-dark);
+      --status-danger: var(--zb-danger-dark);
+    }
+
+    @supports (color: light-dark(white, black)) {
+      --bg-canvas: light-dark(var(--bg-canvas-light), var(--bg-canvas-dark));
+      --bg-surface: light-dark(var(--bg-surface-light), var(--bg-surface-dark));
+      --bg-surface-elevated: light-dark(var(--bg-surface-elevated-light), var(--bg-surface-elevated-dark));
+      --bg-subtle: light-dark(var(--bg-subtle-light), var(--bg-subtle-dark));
+      --bg-muted: light-dark(var(--bg-muted-light), var(--bg-muted-dark));
+      --text-primary: light-dark(var(--text-primary-light), var(--text-primary-dark));
+      --text-secondary: light-dark(var(--text-secondary-light), var(--text-secondary-dark));
+      --text-muted: light-dark(var(--text-muted-light), var(--text-muted-dark));
+      --border-subtle: light-dark(var(--border-light), var(--border-dark));
+      --border-strong: light-dark(var(--border-strong-light), var(--border-strong-dark));
+      --brand-accent: light-dark(var(--brand-accent-light), var(--brand-accent-dark));
+      --zb-orange-soft: light-dark(var(--zb-orange-soft-light), var(--zb-orange-soft-dark));
+      --status-success: light-dark(var(--zb-success-light), var(--zb-success-dark));
+      --status-warning: light-dark(var(--zb-warning-light), var(--zb-warning-dark));
+      --status-danger: light-dark(var(--zb-danger-light), var(--zb-danger-dark));
+    }
+
+    /* Official Zubizi Gradients */
+    --grad-brand: linear-gradient(135deg, #ed6126 0%, #d54f15 100%);
+    --grad-brand-vivid: linear-gradient(135deg, #201439 0%, #3a2468 60%, #ed6126 100%);
+    --grad-spark: linear-gradient(135deg, #ed6126 0%, #ff7f47 100%);
+    --grad-surface-glow: radial-gradient(640px circle at 50% 0%, color-mix(in oklab, #ed6126 14%, transparent), transparent 68%);
+
+    /* Spacing & radii */
+    --space-1: 0.25rem;
+    --space-2: 0.5rem;
+    --space-3: 0.75rem;
+    --space-4: 1rem;
+    --space-5: 1.25rem;
+    --space-6: 1.5rem;
+    --space-8: 2rem;
+    --space-10: 2.5rem;
+    --space-12: 3rem;
+    --space-16: 4rem;
+
+    --radius-xs: 6px;
+    --radius-sm: 10px;
+    --radius-md: 14px;
+    --radius-lg: 20px;
+    --radius-xl: 28px;
+    --radius-pill: 999px;
+
+    /* Shadows */
+    --shadow-xs: 0 1px 2px rgba(16, 10, 32, 0.08);
+    --shadow-sm: 0 4px 14px rgba(16, 10, 32, 0.1);
+    --shadow-md: 0 12px 32px rgba(16, 10, 32, 0.16);
+    --shadow-lg: 0 24px 60px rgba(10, 6, 20, 0.28);
+    --shadow-glow: 0 10px 26px rgba(237, 97, 38, 0.3);
+
+    /* Transitions */
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    --t-fast: 150ms var(--ease-out);
+    --t-base: 220ms var(--ease-out);
+
+    --scrollbar-track: transparent;
+    --scrollbar-thumb: light-dark(#b0acb8, #4d485a);
+
+    accent-color: #ed6126;
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  }
+}
+
+@media (forced-colors: active) {
+  :root {
+    --bg-canvas: Canvas;
+    --bg-surface: Canvas;
+    --bg-surface-elevated: Canvas;
+    --bg-subtle: Canvas;
+    --text-primary: CanvasText;
+    --text-secondary: CanvasText;
+    --text-muted: GrayText;
+    --border-subtle: CanvasText;
+    --border-strong: CanvasText;
+    --brand-accent: Highlight;
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "name": "zubizi-graphic-design",
+  "type": "module",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Zubizi Graphic Design — AI-powered graphic design, presentation, document, and cinematic storytelling platform built with pure Astro, TypeScript, HTML, CSS, and vanilla JavaScript.",
+  "scripts": {
+    "dev": "astro dev --host 127.0.0.1 --port 4321",
+    "start": "node --env-file-if-exists=.env ./dist/server/entry.mjs",
+    "build": "astro build",
+    "preview": "astro preview --host 127.0.0.1 --port 4321",
+    "check": "astro check",
+    "astro": "astro"
+  },
+  "dependencies": {
+    "@astrojs/node": "^11.2.1",
+    "astro": "^7.5.2",
+    "nodemailer": "^10.6.10"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.0"
+  }
+}

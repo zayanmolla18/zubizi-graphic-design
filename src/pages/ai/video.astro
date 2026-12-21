@@ -1,0 +1,193 @@
+---
+import DashboardLayout from '../../layouts/DashboardLayout.astro';
+import Icon from '../../components/shared/Icon.astro';
+---
+
+<DashboardLayout title="AI Video Studio | Zubizi Graphic Design" activeNav="ai-video">
+  <span slot="topbar-left" style="font-weight:700;font-size:0.95rem;">AI Video Studio</span>
+  <span slot="topbar-right" id="vid-provider-pill" class="badge badge-neutral">Checking…</span>
+
+  <div id="vid-provider-banner" class="provider-notice">
+    <Icon name="alert" size={18} />
+    <div><strong>Checking video provider availability…</strong></div>
+  </div>
+
+  <div class="studio-split">
+    <form id="vid-gen-form" class="card" style="padding:1.25rem;display:flex;flex-direction:column;gap:0.9rem;">
+      <div class="ed-seg-row" style="display:grid;grid-template-columns:1fr 1fr;gap:0.35rem;">
+        <button type="button" class="chip is-active" style="justify-content:center;" data-vmode="text-to-video">Text-to-Video</button>
+        <button type="button" class="chip" style="justify-content:center;" data-vmode="image-to-video">Image-to-Video</button>
+      </div>
+      <div class="field">
+        <label class="field-label" for="vid-prompt">Motion &amp; Scene Prompt</label>
+        <textarea id="vid-prompt" class="textarea" placeholder="Slow camera push through a sunlit minimalist gallery, warm reflections, 24fps film grain…" required></textarea>
+      </div>
+      <div class="field" id="vid-ref-wrap" hidden>
+        <label class="field-label" for="vid-ref">Starting Frame / Reference Image</label>
+        <input type="file" id="vid-ref" class="input input-sm" accept="image/*" style="padding:0.25rem;" />
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.65rem;">
+        <div class="field">
+          <label class="field-label" for="vid-ratio">Aspect Ratio</label>
+          <select id="vid-ratio" class="select input-sm">
+            <option>16:9</option><option>9:16</option><option>1:1</option><option>4:5</option><option>3:2</option>
+          </select>
+        </div>
+        <div class="field">
+          <label class="field-label" for="vid-dur">Duration</label>
+          <select id="vid-dur" class="select input-sm">
+            <option value="5">5 seconds</option>
+            <option value="8">8 seconds</option>
+            <option value="10">10 seconds</option>
+          </select>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.65rem;">
+        <div class="field">
+          <label class="field-label" for="vid-style">Visual Style</label>
+          <select id="vid-style" class="select input-sm">
+            <option>Cinematic</option><option>Photorealistic</option><option>3D Render</option><option>Luxury Commercial</option><option>Anime</option><option>Documentary</option>
+          </select>
+        </div>
+        <div class="field">
+          <label class="field-label" for="vid-cam">Camera Movement</label>
+          <select id="vid-cam" class="select input-sm">
+            <option>Static</option><option>Dolly In</option><option>Dolly Out</option><option>Pan Left</option><option>Pan Right</option><option>Orbit</option><option>Crane Up</option><option>Handheld Tracking</option>
+          </select>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary" id="vid-submit-btn"><Icon name="video" size={16} /> Queue Video Generation</button>
+      <a href="/flow" class="btn btn-secondary btn-sm" style="justify-content:center;">Build Multi-Scene Storyboard in Zubizi Flow →</a>
+    </form>
+
+    <div style="display:flex;flex-direction:column;gap:1rem;">
+      <section class="card" style="padding:1.25rem;min-height:290px;display:flex;flex-direction:column;gap:0.8rem;">
+        <h2 style="font-size:1.02rem;">Preview Player</h2>
+        <div id="vid-preview-area" class="empty-state" style="flex:1;background:#0e0a1b;border-color:#2d2547;color:#b9b2cf;">
+          <Icon name="play" size={32} />
+          <p style="font-size:0.88rem;max-width:40ch;">Generated video files appear here once a real video provider (<code>RUNWAY_API_KEY</code>, <code>LUMA_API_KEY</code>, or <code>REPLICATE_API_TOKEN</code>) supplies an output URL.</p>
+        </div>
+      </section>
+
+      <section>
+        <h2 style="font-size:1rem;margin-bottom:0.65rem;">Generation Queue</h2>
+        <div id="vid-queue-list" style="display:flex;flex-direction:column;gap:0.65rem;"></div>
+      </section>
+    </div>
+  </div>
+</DashboardLayout>
+
+<style>
+  .studio-split { display: grid; grid-template-columns: minmax(290px, 380px) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+  @media (max-width: 960px) { .studio-split { grid-template-columns: 1fr; } }
+</style>
+
+<script>
+  import { createId } from '../../lib/editor/defaults';
+  import { getVideoJobs, saveVideoJobs } from '../../lib/storage/localStore';
+  import { fetchProviderStatus, showToast } from '../../scripts/shared/ui';
+
+  let mode: 'text-to-video' | 'image-to-video' = 'text-to-video';
+  let refDataUrl = '';
+  let refName = '';
+  const pill = document.getElementById('vid-provider-pill')!;
+  const banner = document.getElementById('vid-provider-banner')!;
+  const queueList = document.getElementById('vid-queue-list')!;
+
+  const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+
+  const renderQueue = () => {
+    const jobs = getVideoJobs();
+    if (!jobs.length) {
+      queueList.innerHTML = `<div class="muted" style="font-size:0.84rem;">Queue is empty.</div>`;
+      return;
+    }
+    queueList.innerHTML = jobs
+      .map(
+        (j) => `<div class="card" style="padding:0.85rem 1rem;display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;">
+          <div style="min-width:0;flex:1;">
+            <div style="display:flex;align-items:center;gap:0.45rem;margin-bottom:0.2rem;">
+              <span class="badge ${j.status === 'completed' ? 'badge-success' : j.status === 'queued' ? 'badge-violet' : 'badge-warning'}">${j.status}</span>
+              <span class="mono muted" style="font-size:0.74rem;">${j.aspectRatio} · ${j.durationSec}s · ${esc(j.cameraMovement)}</span>
+            </div>
+            <div style="font-size:0.86rem;font-weight:500;">${esc(j.prompt)}</div>
+            ${j.error ? `<div class="muted" style="font-size:0.76rem;margin-top:0.2rem;">${esc(j.error)}</div>` : ''}
+          </div>
+          ${j.videoUrl ? `<a href="${j.videoUrl}" download class="btn btn-secondary btn-sm">Download MP4</a>` : ''}
+        </div>`
+      )
+      .join('');
+  };
+
+  void fetchProviderStatus().then((st) => {
+    if (st?.video?.configured) {
+      pill.className = 'badge badge-success';
+      pill.textContent = `Connected · ${st.video.activeProvider}`;
+      banner.classList.add('is-connected');
+      banner.innerHTML = `<div><strong>Video provider connected (${esc(st.video.activeProvider || '')})</strong>Cloud video generation incurs provider compute billing.</div>`;
+    } else {
+      pill.className = 'badge badge-warning';
+      pill.textContent = 'Not connected';
+      banner.innerHTML = `<div><strong>No video provider configured</strong>Set <code>RUNWAY_API_KEY</code>, <code>LUMA_API_KEY</code>, or <code>REPLICATE_API_TOKEN</code> in <code>.env</code> to enable video rendering. You can still plan full multi-scene storyboards in <a href="/flow" style="text-decoration:underline;font-weight:600;">Zubizi Flow</a>.</div>`;
+    }
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-vmode]').forEach((b) =>
+    b.addEventListener('click', () => {
+      mode = b.dataset.vmode as typeof mode;
+      document.querySelectorAll('[data-vmode]').forEach((x) => x.classList.toggle('is-active', x === b));
+      document.getElementById('vid-ref-wrap')!.hidden = mode !== 'image-to-video';
+    })
+  );
+
+  document.getElementById('vid-ref')?.addEventListener('change', (e) => {
+    const f = (e.target as HTMLInputElement).files?.[0];
+    if (!f) return;
+    refName = f.name;
+    const r = new FileReader();
+    r.onload = () => { refDataUrl = String(r.result || ''); };
+    r.readAsDataURL(f);
+  });
+
+  document.getElementById('vid-gen-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const prompt = (document.getElementById('vid-prompt') as HTMLTextAreaElement).value.trim();
+    const aspectRatio = (document.getElementById('vid-ratio') as HTMLSelectElement).value;
+    const durationSec = Number((document.getElementById('vid-dur') as HTMLSelectElement).value);
+    const style = (document.getElementById('vid-style') as HTMLSelectElement).value;
+    const cameraMovement = (document.getElementById('vid-cam') as HTMLSelectElement).value;
+
+    const btn = document.getElementById('vid-submit-btn') as HTMLButtonElement;
+    btn.disabled = true;
+    try {
+      const res = await fetch('/api/ai/video', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mode, prompt, aspectRatio, durationSec, style, cameraMovement, referenceImageUrl: refDataUrl || undefined }),
+      });
+      const data = await res.json();
+      const jobs = getVideoJobs();
+      jobs.unshift({
+        id: data.jobId || createId('vj'),
+        mode,
+        prompt,
+        aspectRatio,
+        durationSec,
+        style,
+        cameraMovement,
+        status: data.ok ? 'queued' : 'unconfigured',
+        provider: data.provider || null,
+        referenceName: refName || undefined,
+        error: data.ok ? undefined : data.error,
+        createdAt: new Date().toISOString(),
+      });
+      saveVideoJobs(jobs);
+      renderQueue();
+      showToast(data.ok ? 'Video job queued on provider' : 'No video provider connected — logged status in queue', data.ok ? 'success' : 'error');
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  renderQueue();
+</script>

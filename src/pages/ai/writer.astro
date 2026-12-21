@@ -1,0 +1,103 @@
+---
+import DashboardLayout from '../../layouts/DashboardLayout.astro';
+---
+
+<DashboardLayout title="AI Writing Assistant | Zubizi Graphic Design" activeNav="ai">
+  <span slot="topbar-left" style="font-weight:700;font-size:0.95rem;">AI Writing Assistant</span>
+
+  <div id="aw-banner" class="provider-notice"><div><strong>Checking AI provider status…</strong></div></div>
+
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:1.25rem;">
+    <form id="aw-form" class="card" style="padding:1.3rem;display:flex;flex-direction:column;gap:0.9rem;">
+      <h1 style="font-size:1.35rem;">Write Smarter Copy</h1>
+      <div class="field">
+        <label class="field-label" for="aw-format">Content Type</label>
+        <select id="aw-format" class="select input-sm">
+          <option>Instagram Caption &amp; Hashtags</option>
+          <option>Ad Headlines (5 variations)</option>
+          <option>YouTube Video Script</option>
+          <option>Landing Page Hero Copy</option>
+          <option>Email Announcement</option>
+          <option>Product Description</option>
+          <option>Blog Outline</option>
+        </select>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.65rem;">
+        <div class="field">
+          <label class="field-label" for="aw-tone">Tone</label>
+          <select id="aw-tone" class="select input-sm">
+            <option>Confident</option><option>Playful</option><option>Luxury</option><option>Minimalist</option><option>Direct Response</option>
+          </select>
+        </div>
+        <div class="field">
+          <label class="field-label" for="aw-len">Length</label>
+          <select id="aw-len" class="select input-sm">
+            <option>Short</option><option selected>Medium</option><option>Long</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label class="field-label" for="aw-prompt">Brief</label>
+        <textarea id="aw-prompt" class="textarea" placeholder="Tell Zubizi AI about your product, audience, and key offer…" required></textarea>
+      </div>
+      <button type="submit" class="btn btn-primary" id="aw-btn">Generate Copy</button>
+    </form>
+
+    <section class="card" style="padding:1.3rem;display:flex;flex-direction:column;gap:0.75rem;min-height:320px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h2 style="font-size:1.05rem;">Generated Draft</h2>
+        <button type="button" class="btn btn-secondary btn-sm" id="aw-copy">Copy</button>
+      </div>
+      <div id="aw-output" style="flex:1;white-space:pre-wrap;font-size:0.92rem;line-height:1.65;color:var(--text-secondary);">
+        Your generated copy will appear here once a server AI provider is connected.
+      </div>
+    </section>
+  </div>
+</DashboardLayout>
+
+<script>
+  import { fetchProviderStatus, showToast } from '../../scripts/shared/ui';
+
+  const banner = document.getElementById('aw-banner')!;
+  const out = document.getElementById('aw-output')!;
+
+  void fetchProviderStatus().then((st) => {
+    if (st?.text?.configured) {
+      banner.classList.add('is-connected');
+      banner.innerHTML = `<div><strong>Connected to ${st.text.activeProvider}</strong>Ready to draft live marketing &amp; creative copy.</div>`;
+    } else {
+      banner.innerHTML = `<div><strong>No AI provider connected</strong>Set <code>OLLAMA_BASE_URL</code>, <code>GEMINI_API_KEY</code>, <code>OPENAI_API_KEY</code>, or <code>ANTHROPIC_API_KEY</code> in <code>.env</code> to activate Zubizi AI Writing Assistant.</div>`;
+    }
+  });
+
+  document.getElementById('aw-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const format = (document.getElementById('aw-format') as HTMLSelectElement).value;
+    const tone = (document.getElementById('aw-tone') as HTMLSelectElement).value;
+    const length = (document.getElementById('aw-len') as HTMLSelectElement).value;
+    const prompt = (document.getElementById('aw-prompt') as HTMLTextAreaElement).value.trim();
+    const btn = document.getElementById('aw-btn') as HTMLButtonElement;
+    btn.disabled = true;
+    out.textContent = 'Contacting connected provider…';
+    try {
+      const res = await fetch('/api/ai/writer', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ format, tone, length, prompt }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        out.innerHTML = `<div class="provider-notice"><div><strong>Provider unavailable</strong>${String(data.error || 'Not configured').replace(/</g, '&lt;')}</div></div>`;
+      } else {
+        out.textContent = data.text || '';
+      }
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  document.getElementById('aw-copy')?.addEventListener('click', async () => {
+    await navigator.clipboard.writeText(out.textContent || '');
+    showToast('Copied draft to clipboard', 'success', 1600);
+  });
+</script>

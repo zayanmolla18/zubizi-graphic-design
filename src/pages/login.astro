@@ -1,0 +1,369 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ZubiziLogo from '../components/shared/ZubiziLogo.astro';
+import { hasEmailProvider } from '../lib/auth/serverAuth';
+
+if (Astro.locals.user) {
+  return Astro.redirect('/home', 302);
+}
+
+const nextParam = Astro.url.searchParams.get('next') || '/home';
+const registered = Astro.url.searchParams.get('registered') === '1';
+const prefillEmail = Astro.url.searchParams.get('email') || '';
+const otpEnabled = hasEmailProvider();
+---
+
+<BaseLayout title="Sign In | Zubizi Graphic Design" description="Sign in securely to your Zubizi Graphic Design studio with email verification code.">
+  <main id="main-content" class="za-shell">
+    <!-- Left Brand Showcase (#201439 + #222222 + #ed6126) -->
+    <section class="za-aside" aria-hidden="true">
+      <div class="za-aside-glow"></div>
+      <ZubiziLogo href="/" size={54} subtitle="Graphic Design" />
+      <div class="za-aside-body">
+        <span class="za-chip">Protected Studio Access</span>
+        <h2>Welcome back to <span style="color:#ed6126;">Zubizi.</span></h2>
+        <p>{otpEnabled
+          ? 'Every sign-in is protected with a fresh 6-digit email verification code before opening your creative dashboard.'
+          : 'Sign in with your email and password to unlock your private creative studio.'}</p>
+        <ul class="za-points">
+          <li>✓ Graphic editor, layers, shapes &amp; crisp PDF exports</li>
+          <li>✓ Zubizi AI creative assistant &amp; Zubizi Flow studio</li>
+          <li>✓ Brand Kits, presentations &amp; rich documents</li>
+        </ul>
+      </div>
+      <a href="/" class="za-back-link">← Back to Homepage</a>
+    </section>
+
+    <!-- Right Auth Surface (#f0f0f0 light canvas) -->
+    <section class="za-panel">
+      <div class="za-card" id="signin-card" data-next={nextParam}>
+        <div class="za-card-brand">
+          <ZubiziLogo href="/" size={48} showWordmark={false} />
+        </div>
+
+        <!-- STEP 1: Email & Password -->
+        <form id="login-step-1" class="za-form">
+          <div style="text-align:center;">
+            <h1>Sign In</h1>
+            <p class="za-sub">{otpEnabled
+              ? 'Enter your email and password to receive a verification code.'
+              : 'Enter your email and password to open your Zubizi studio.'}</p>
+          </div>
+
+          {registered && (
+            <div class="za-alert za-alert-success">
+              {otpEnabled
+                ? 'Account created! Sign in with your email and password to receive your 6-digit verification code.'
+                : 'Account created! Sign in below to open your Zubizi studio.'}
+            </div>
+          )}
+
+          <div id="login-error" class="za-alert za-alert-error" hidden></div>
+
+          <div class="field">
+            <label class="za-label" for="login-email">Email Address</label>
+            <input
+              type="email"
+              id="login-email"
+              class="za-input"
+              autocomplete="email"
+              inputmode="email"
+              required
+              value={prefillEmail}
+              placeholder="you@example.com"
+            />
+          </div>
+
+          <div class="field">
+            <label class="za-label" for="login-pass">Password</label>
+            <div class="za-pass-wrap">
+              <input
+                type="password"
+                id="login-pass"
+                class="za-input"
+                autocomplete="current-password"
+                required
+                placeholder="Enter your password"
+              />
+              <button type="button" class="za-eye-btn" id="login-toggle-pass" aria-label="Show password">Show</button>
+            </div>
+          </div>
+
+          <button type="submit" class="za-submit" id="login-submit-btn" data-otp-enabled={String(otpEnabled)}>
+            {otpEnabled ? 'Sign In & Send Code' : 'Sign In'}
+          </button>
+
+          <p class="za-footer-text">
+            Don’t have an account? <a href="/signup">Sign Up</a>
+          </p>
+        </form>
+
+        <!-- STEP 2: 6-Digit Email Verification Code -->
+        <form id="login-step-2" class="za-form" hidden>
+          <div style="text-align:center;">
+            <span class="za-chip-light">Step 2 of 2 · Verification</span>
+            <h1 style="margin-top:0.55rem;">Check your email</h1>
+            <p class="za-sub" id="otp-sent-desc">Enter the 6-digit verification code sent directly to your email address.</p>
+          </div>
+
+          <div id="otp-error" class="za-alert za-alert-error" hidden></div>
+          <div id="otp-info" class="za-alert za-alert-success" hidden></div>
+
+          <div class="za-otp-group" role="group" aria-label="6-digit verification code">
+            <input type="text" inputmode="numeric" maxlength="1" class="za-otp-box" data-otp-idx="0" autocomplete="one-time-code" aria-label="Digit 1" />
+            <input type="text" inputmode="numeric" maxlength="1" class="za-otp-box" data-otp-idx="1" aria-label="Digit 2" />
+            <input type="text" inputmode="numeric" maxlength="1" class="za-otp-box" data-otp-idx="2" aria-label="Digit 3" />
+            <input type="text" inputmode="numeric" maxlength="1" class="za-otp-box" data-otp-idx="3" aria-label="Digit 4" />
+            <input type="text" inputmode="numeric" maxlength="1" class="za-otp-box" data-otp-idx="4" aria-label="Digit 5" />
+            <input type="text" inputmode="numeric" maxlength="1" class="za-otp-box" data-otp-idx="5" aria-label="Digit 6" />
+          </div>
+
+          <button type="submit" class="za-submit" id="otp-verify-btn">
+            Verify &amp; Open Dashboard
+          </button>
+
+          <div class="za-otp-meta">
+            <span id="otp-timer">Code expires in 10:00</span>
+            <button type="button" id="otp-resend-btn" class="za-link-btn" disabled>Resend code (30s)</button>
+          </div>
+
+          <button type="button" id="otp-back-btn" class="za-back-btn">← Use a different email</button>
+        </form>
+      </div>
+    </section>
+  </main>
+</BaseLayout>
+
+<script>
+  const card = document.getElementById('signin-card')!;
+  const nextPath = card.dataset.next || '/home';
+  const step1 = document.getElementById('login-step-1') as HTMLFormElement;
+  const step2 = document.getElementById('login-step-2') as HTMLFormElement;
+  const loginErr = document.getElementById('login-error')!;
+  const otpErr = document.getElementById('otp-error')!;
+  const otpInfo = document.getElementById('otp-info')!;
+  const sentDesc = document.getElementById('otp-sent-desc')!;
+  const submitBtn = document.getElementById('login-submit-btn') as HTMLButtonElement;
+  const verifyBtn = document.getElementById('otp-verify-btn') as HTMLButtonElement;
+  const resendBtn = document.getElementById('otp-resend-btn') as HTMLButtonElement;
+  const timerEl = document.getElementById('otp-timer')!;
+  const boxes = Array.from(document.querySelectorAll<HTMLInputElement>('[data-otp-idx]'));
+
+  let countdownInt: number | null = null;
+  let resendInt: number | null = null;
+
+  document.getElementById('login-toggle-pass')?.addEventListener('click', (e) => {
+    const inp = document.getElementById('login-pass') as HTMLInputElement;
+    const btn = e.currentTarget as HTMLButtonElement;
+    const show = inp.type === 'password';
+    inp.type = show ? 'text' : 'password';
+    btn.textContent = show ? 'Hide' : 'Show';
+    btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+  });
+
+  const startTimers = (expiresSec = 600, cooldownSec = 30) => {
+    if (countdownInt) clearInterval(countdownInt);
+    if (resendInt) clearInterval(resendInt);
+    let rem = expiresSec;
+    countdownInt = window.setInterval(() => {
+      rem = Math.max(0, rem - 1);
+      const m = String(Math.floor(rem / 60)).padStart(2, '0');
+      const s = String(rem % 60).padStart(2, '0');
+      timerEl.textContent = rem > 0 ? `Code expires in ${m}:${s}` : 'Code expired — request a new one';
+    }, 1000);
+
+    let cd = cooldownSec;
+    resendBtn.disabled = true;
+    resendBtn.textContent = `Resend code (${cd}s)`;
+    resendInt = window.setInterval(() => {
+      cd -= 1;
+      if (cd <= 0) {
+        if (resendInt) clearInterval(resendInt);
+        resendBtn.disabled = false;
+        resendBtn.textContent = 'Resend code';
+      } else {
+        resendBtn.textContent = `Resend code (${cd}s)`;
+      }
+    }, 1000);
+  };
+
+  // OTP box navigation & paste handling
+  boxes.forEach((box, idx) => {
+    box.addEventListener('input', () => {
+      box.value = box.value.replace(/\D/g, '').slice(0, 1);
+      if (box.value && idx < 5) boxes[idx + 1].focus();
+    });
+    box.addEventListener('keydown', (e) => {
+      if (e.key === 'Backspace' && !box.value && idx > 0) {
+        boxes[idx - 1].focus();
+      }
+    });
+    box.addEventListener('paste', (e) => {
+      const text = (e.clipboardData?.getData('text') || '').replace(/\D/g, '').slice(0, 6);
+      if (text.length) {
+        e.preventDefault();
+        text.split('').forEach((ch, i) => { if (boxes[i]) boxes[i].value = ch; });
+        boxes[Math.min(5, text.length - 1)].focus();
+      }
+    });
+  });
+
+  // Step 1 Submit -> verifies password; sends email OTP if configured, otherwise enters dashboard directly
+  const defaultBtnLabel = submitBtn.dataset.otpEnabled === 'true' ? 'Sign In & Send Code' : 'Sign In';
+  step1.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    loginErr.hidden = true;
+    otpInfo.hidden = true;
+    const email = (document.getElementById('login-email') as HTMLInputElement).value.trim();
+    const password = (document.getElementById('login-pass') as HTMLInputElement).value;
+    submitBtn.disabled = true;
+    submitBtn.textContent = submitBtn.dataset.otpEnabled === 'true' ? 'Checking & sending code…' : 'Signing in…';
+
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password, next: nextPath }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        loginErr.hidden = false;
+        loginErr.textContent = data.error || 'Sign in failed.';
+        return;
+      }
+      if (!data.requiresVerification) {
+        window.location.href = data.redirectTo || '/home';
+        return;
+      }
+      sentDesc.textContent = `Enter the 6-digit verification code sent just now to ${data.maskedEmail}. Check your inbox or spam folder.`;
+      step1.hidden = true;
+      step2.hidden = false;
+      boxes.forEach((b) => (b.value = ''));
+      boxes[0].focus();
+      startTimers(data.expiresInSec || 600, 30);
+    } catch {
+      loginErr.hidden = false;
+      loginErr.textContent = 'Network error. Please try again.';
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = defaultBtnLabel;
+    }
+  });
+
+  // Step 2 Submit -> verifies OTP & opens dashboard
+  step2.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    otpErr.hidden = true;
+    const code = boxes.map((b) => b.value).join('');
+    if (code.length !== 6) {
+      otpErr.hidden = false;
+      otpErr.textContent = 'Please enter all 6 digits of your verification code.';
+      return;
+    }
+    verifyBtn.disabled = true;
+    verifyBtn.textContent = 'Verifying…';
+
+    try {
+      const res = await fetch('/api/auth/verify-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        otpErr.hidden = false;
+        otpErr.textContent = data.error || 'Incorrect verification code.';
+        boxes.forEach((b) => (b.value = ''));
+        boxes[0].focus();
+        return;
+      }
+      window.location.href = data.redirectTo || '/home';
+    } catch {
+      otpErr.hidden = false;
+      otpErr.textContent = 'Network error verifying code.';
+    } finally {
+      verifyBtn.disabled = false;
+      verifyBtn.textContent = 'Verify & Open Dashboard';
+    }
+  });
+
+  resendBtn.addEventListener('click', async () => {
+    otpErr.hidden = true;
+    otpInfo.hidden = true;
+    resendBtn.disabled = true;
+    const res = await fetch('/api/auth/resend-otp', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{}',
+    });
+    const data = await res.json();
+    if (!res.ok || !data.ok) {
+      otpErr.hidden = false;
+      otpErr.textContent = data.error || 'Could not resend code yet.';
+      return;
+    }
+    otpInfo.hidden = false;
+    otpInfo.textContent = 'A new 6-digit verification code was sent to your email address.';
+    startTimers(600, 30);
+  });
+
+  document.getElementById('otp-back-btn')?.addEventListener('click', () => {
+    step2.hidden = true;
+    step1.hidden = false;
+    otpErr.hidden = true;
+    otpInfo.hidden = true;
+  });
+</script>
+
+<style>
+  .za-shell { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 100dvh; font-family: 'Raleway', sans-serif; }
+  .za-aside {
+    position: relative; overflow: hidden; padding: clamp(2.5rem, 6vw, 4.5rem);
+    background: linear-gradient(155deg, #201439 0%, #222222 100%);
+    color: #f0f0f0; display: flex; flex-direction: column; justify-content: space-between; gap: 2rem;
+  }
+  .za-aside-glow { position: absolute; width: 420px; height: 420px; border-radius: 50%; background: rgba(237,97,38,0.22); filter: blur(90px); right: -100px; bottom: -100px; pointer-events: none; }
+  .za-aside-body { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 1.15rem; max-width: 44ch; }
+  .za-aside-body h2 { font-size: clamp(2.2rem, 3.8vw, 3.2rem); font-weight: 900; line-height: 1.08; color: #fff; }
+  .za-aside-body p { color: #d5d2de; font-size: 1rem; line-height: 1.65; }
+  .za-points { display: flex; flex-direction: column; gap: 0.55rem; font-size: 0.92rem; color: #f0f0f0; font-weight: 500; }
+  .za-chip { align-self: flex-start; padding: 0.3rem 0.85rem; border-radius: 999px; background: rgba(237,97,38,0.18); border: 1px solid rgba(237,97,38,0.45); color: #ff8c59; font-size: 0.74rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
+  .za-chip-light { display: inline-block; padding: 0.25rem 0.75rem; border-radius: 999px; background: #201439; color: #ffffff; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
+  .za-back-link { position: relative; z-index: 1; color: #d5d2de; font-weight: 600; font-size: 0.9rem; align-self: flex-start; }
+  .za-back-link:hover { color: #ed6126; }
+
+  .za-panel { background: #f0f0f0; display: grid; place-items: center; padding: 2rem; color: #222222; }
+  .za-card { width: min(440px, 100%); min-width: 0; box-sizing: border-box; background: #ffffff; border: 1px solid #d9d6e0; border-radius: 20px; padding: clamp(1.8rem, 4vw, 2.5rem); box-shadow: 0 20px 52px rgba(32,20,57,0.12); display: flex; flex-direction: column; gap: 1.15rem; }
+  .za-card-brand { display: flex; justify-content: center; }
+  .za-form { display: flex; flex-direction: column; gap: 1rem; }
+  .za-form[hidden] { display: none; }
+  .za-form h1 { font-size: 1.75rem; font-weight: 800; color: #201439; }
+  .za-sub { font-size: 0.9rem; color: #555061; margin-top: 0.3rem; line-height: 1.5; }
+  .za-label { font-size: 0.82rem; font-weight: 700; color: #201439; }
+  .za-input { width: 100%; height: 46px; padding: 0 0.95rem; border-radius: 10px; border: 1.5px solid #d4d1dc; background: #f7f7f9; color: #222222; font-size: 0.94rem; font-weight: 500; }
+  .za-input:focus { outline: none; border-color: #ed6126; background: #ffffff; box-shadow: 0 0 0 3px rgba(237,97,38,0.18); }
+  .za-pass-wrap { position: relative; }
+  .za-pass-wrap .za-input { padding-inline-end: 4rem; }
+  .za-eye-btn { position: absolute; inset-inline-end: 0.75rem; top: 50%; transform: translateY(-50%); font-size: 0.78rem; font-weight: 700; color: #201439; }
+  .za-submit { height: 48px; border-radius: 12px; background: #ed6126; color: #ffffff; font-weight: 800; font-size: 0.96rem; box-shadow: 0 10px 24px rgba(237,97,38,0.3); transition: background 150ms ease; }
+  .za-submit:hover:not(:disabled) { background: #d54f15; }
+  .za-footer-text { text-align: center; font-size: 0.88rem; color: #555061; }
+  .za-footer-text a { color: #ed6126; font-weight: 700; }
+
+  .za-alert { padding: 0.78rem 0.95rem; border-radius: 10px; font-size: 0.84rem; line-height: 1.45; font-weight: 500; }
+  .za-alert-error { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; }
+  .za-alert-success { background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; }
+
+  .za-otp-group { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.5rem; width: 100%; }
+  .za-otp-box { width: 100%; min-width: 0; height: 54px; padding: 0; box-sizing: border-box; text-align: center; font-size: 1.45rem; font-weight: 800; border-radius: 12px; border: 2px solid #d4d1dc; background: #f0f0f0; color: #201439; font-family: var(--font-mono); }
+  .za-otp-box:focus { outline: none; border-color: #ed6126; background: #ffffff; box-shadow: 0 0 0 3px rgba(237,97,38,0.18); }
+  .za-otp-meta { display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem; color: #555061; }
+  .za-link-btn { color: #ed6126; font-weight: 700; }
+  .za-link-btn:disabled { color: #8c8796; cursor: not-allowed; }
+  .za-back-btn { font-size: 0.84rem; font-weight: 600; color: #201439; text-align: center; }
+
+  @media (max-width: 860px) {
+    .za-shell { grid-template-columns: 1fr; }
+    .za-aside { display: none; }
+  }
+</style>

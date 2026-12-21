@@ -1,0 +1,327 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Icon from '../shared/Icon.astro';
+import '../../styles/editor.css';
+import { FORMAT_PRESETS } from '../../lib/editor/catalog';
+
+interface Props {
+  projectId?: string;
+  initialTemplateId?: string;
+}
+
+const { projectId = '', initialTemplateId = '' } = Astro.props;
+
+const railTabs = [
+  { id: 'design', label: 'Design', icon: 'layout' },
+  { id: 'elements', label: 'Elements', icon: 'sparkles' },
+  { id: 'text', label: 'Text', icon: 'type' },
+  { id: 'uploads', label: 'Uploads', icon: 'upload' },
+  { id: 'shapes', label: 'Shapes', icon: 'shapes' },
+  { id: 'photos', label: 'Photos', icon: 'image' },
+  { id: 'background', label: 'Background', icon: 'palette' },
+  { id: 'templates', label: 'Templates', icon: 'grid' },
+  { id: 'draw', label: 'Draw', icon: 'pen' },
+  { id: 'ai', label: 'AI', icon: 'wand' },
+  { id: 'projects', label: 'Projects', icon: 'folder' },
+];
+---
+
+<BaseLayout title="Design Editor | Zubizi Graphic Design" description="Full-featured browser graphic design editor with layers, vector shapes, typography, image crop, freehand drawing, gradients, alignment guides, and real exports.">
+  <div
+    class="editor-app"
+    id="editor-app"
+    data-project-id={projectId}
+    data-template-id={initialTemplateId}
+    data-drawer-collapsed="false"
+    data-inspector-collapsed="false"
+    data-mobile-drawer="closed"
+    data-mobile-inspector="closed"
+  >
+    <!-- TOP TOOLBAR -->
+    <header class="ed-topbar" role="toolbar" aria-label="Editor toolbar">
+      <div class="ed-topbar-group">
+        <a href="/home" class="btn btn-ghost btn-icon btn-sm" aria-label="Back to dashboard" title="Back to dashboard">
+          <Icon name="arrowLeft" size={18} />
+        </a>
+        <a href="/home" aria-label="Zubizi Home" style="display:inline-flex;align-items:center;padding-inline:0.15rem;">
+          <span style="display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#fff;border:1px solid rgba(32,20,57,0.18);overflow:hidden;box-shadow:0 2px 6px rgba(0,0,0,0.25);">
+            <img src="/logo/zubizi-logo-circle.png" alt="Zubizi logo" width="30" height="30" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" />
+          </span>
+        </a>
+        <input
+          type="text"
+          id="ed-doc-title"
+          class="ed-title-input"
+          value="Untitled Design"
+          aria-label="Document title"
+        />
+        <span class="ed-save-status" id="ed-save-status" aria-live="polite">
+          <span class="ed-save-dot" id="ed-save-dot" data-state="saved"></span>
+          <span id="ed-save-label">Saved locally</span>
+        </span>
+      </div>
+
+      <div class="ed-topbar-group">
+        <button type="button" class="btn btn-ghost btn-icon btn-sm" id="ed-undo-btn" aria-label="Undo" title="Undo (Ctrl+Z)" disabled>
+          <Icon name="undo" size={17} />
+        </button>
+        <button type="button" class="btn btn-ghost btn-icon btn-sm" id="ed-redo-btn" aria-label="Redo" title="Redo (Ctrl+Y)" disabled>
+          <Icon name="redo" size={17} />
+        </button>
+        <span class="ed-divider" aria-hidden="true"></span>
+        <button type="button" class="btn btn-ghost btn-sm" id="ed-resize-btn">
+          Resize
+        </button>
+        <button type="button" class="btn btn-ghost btn-icon btn-sm" id="ed-shortcuts-btn" aria-label="Keyboard shortcuts" title="Shortcuts (?)">
+          <span style="font-weight:700;font-size:0.86rem;">?</span>
+        </button>
+        <span class="ed-mobile-panel-btns">
+          <button type="button" class="btn btn-ghost btn-sm" id="ed-mobile-drawer-btn" aria-label="Toggle tools panel">Tools</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="ed-mobile-insp-btn" aria-label="Toggle properties panel">Edit</button>
+        </span>
+        <button type="button" class="btn btn-secondary btn-sm" id="ed-share-btn" style="background:rgba(255,255,255,0.12);border-color:rgba(255,255,255,0.22);color:#fff;">
+          <Icon name="share" size={15} />
+          <span class="ed-btn-label">Share</span>
+        </button>
+        <button type="button" class="btn btn-spark btn-sm" id="ed-download-btn">
+          <Icon name="download" size={15} />
+          <span class="ed-btn-label">Download</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- LEFT TOOL RAIL -->
+    <nav class="ed-rail" role="tablist" aria-label="Design tools" aria-orientation="vertical">
+      {railTabs.map((tab, idx) => (
+        <button
+          type="button"
+          class="ed-rail-btn"
+          role="tab"
+          data-tool-tab={tab.id}
+          aria-selected={idx === 0 ? 'true' : 'false'}
+        >
+          <Icon name={tab.icon} size={19} />
+          <span>{tab.label}</span>
+        </button>
+      ))}
+    </nav>
+
+    <!-- LEFT TOOL DRAWER -->
+    <aside class="ed-drawer" id="ed-drawer" aria-label="Tool options panel">
+      <div class="ed-drawer-head">
+        <h2 id="ed-drawer-title">Design</h2>
+        <button type="button" class="btn btn-ghost btn-icon btn-sm" id="ed-drawer-close" aria-label="Collapse tools panel">
+          <Icon name="x" size={16} />
+        </button>
+      </div>
+      <div class="ed-drawer-body" id="ed-drawer-body"></div>
+    </aside>
+
+    <!-- CENTER CANVAS STAGE -->
+    <main class="ed-stage-wrap" id="main-content">
+      <div class="ed-context-bar" id="ed-context-bar" role="toolbar" aria-label="Selection actions">
+        <div id="ed-context-left" style="display:flex;align-items:center;gap:0.3rem;">
+          <span class="muted" style="font-size:0.78rem;">Click an object to edit · Drag blank space to multi-select · Double-click text to type</span>
+        </div>
+        <div id="ed-context-right" style="display:flex;align-items:center;gap:0.25rem;flex-shrink:0;"></div>
+      </div>
+
+      <div class="ed-viewport" id="ed-viewport" tabindex="0" aria-label="Design canvas viewport">
+        <div class="ed-artboard-frame" id="ed-artboard-frame">
+          <svg id="ed-artboard-svg" class="ed-artboard-svg" xmlns="http://www.w3.org/2000/svg"></svg>
+          <div id="ed-overlay-layer" class="ed-overlay-layer"></div>
+          <svg id="ed-draw-overlay" class="ed-draw-overlay" hidden></svg>
+        </div>
+      </div>
+
+      <footer class="ed-footer-bar" aria-label="Pages and zoom controls">
+        <div class="ed-pages-strip" id="ed-pages-strip"></div>
+        <div style="display:flex;align-items:center;gap:0.3rem;">
+          <button type="button" class="btn btn-secondary btn-sm" id="ed-add-page-btn" title="Add page">
+            <Icon name="plus" size={14} /> Page
+          </button>
+          <button type="button" class="btn btn-ghost btn-icon btn-sm" id="ed-dup-page-btn" aria-label="Duplicate current page" title="Duplicate page">
+            <Icon name="copy" size={14} />
+          </button>
+          <button type="button" class="btn btn-ghost btn-icon btn-sm" id="ed-del-page-btn" aria-label="Delete current page" title="Delete page">
+            <Icon name="trash" size={14} />
+          </button>
+        </div>
+        <div class="ed-zoom-controls">
+          <button type="button" class="btn btn-ghost btn-icon btn-sm" id="ed-zoom-out" aria-label="Zoom out">−</button>
+          <input type="range" id="ed-zoom-range" min="15" max="300" value="60" aria-label="Zoom percentage" />
+          <button type="button" class="btn btn-ghost btn-icon btn-sm" id="ed-zoom-in" aria-label="Zoom in">+</button>
+          <button type="button" class="btn btn-secondary btn-sm mono" id="ed-zoom-fit" title="Fit to screen" style="min-width:56px;">Fit</button>
+        </div>
+      </footer>
+    </main>
+
+    <!-- RIGHT INSPECTOR -->
+    <aside class="ed-inspector" id="ed-inspector" aria-label="Properties and layers inspector">
+      <div class="ed-inspector-tabs" role="tablist">
+        <button type="button" class="ed-tab-btn" role="tab" data-insp-tab="props" aria-selected="true">Properties</button>
+        <button type="button" class="ed-tab-btn" role="tab" data-insp-tab="layers" aria-selected="false">Layers</button>
+      </div>
+      <div class="ed-inspector-body" id="ed-inspector-body"></div>
+    </aside>
+  </div>
+
+  <!-- Hidden file input for editor uploads -->
+  <input type="file" id="ed-file-input" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml,.svg,.ttf,.otf,.woff,.woff2" multiple hidden />
+
+  <!-- RESIZE DIALOG -->
+  <dialog id="ed-resize-dialog" class="zb-dialog" closedby="any" aria-labelledby="ed-resize-title">
+    <div class="zb-dialog-head">
+      <h1 id="ed-resize-title">Resize Canvas</h1>
+      <button type="button" class="btn btn-ghost btn-icon" data-close-dlg aria-label="Close"><Icon name="x" size={18} /></button>
+    </div>
+    <div class="zb-dialog-body">
+      <div class="ed-prop-row">
+        <div class="field">
+          <label class="field-label" for="ed-resize-w">Width (px)</label>
+          <input type="number" id="ed-resize-w" class="input mono" min="100" max="6000" value="1080" />
+        </div>
+        <div class="field">
+          <label class="field-label" for="ed-resize-h">Height (px)</label>
+          <input type="number" id="ed-resize-h" class="input mono" min="100" max="6000" value="1080" />
+        </div>
+      </div>
+      <label style="display:flex;align-items:center;gap:0.5rem;font-size:0.86rem;">
+        <input type="checkbox" id="ed-resize-scale" checked />
+        Scale existing elements proportionally
+      </label>
+      <div class="ed-panel-label">Quick Presets</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:0.45rem;max-height:200px;overflow-y:auto;">
+        {FORMAT_PRESETS.filter((p) => p.id !== 'custom').map((p) => (
+          <button type="button" class="btn btn-secondary btn-sm" style="flex-direction:column;height:auto;padding:0.45rem;gap:0.15rem;align-items:flex-start;" data-resize-preset={`${p.width}x${p.height}`}>
+            <span style="font-size:0.78rem;">{p.label}</span>
+            <span class="mono muted" style="font-size:0.68rem;">{p.width}×{p.height}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+    <div class="zb-dialog-foot">
+      <button type="button" class="btn btn-secondary" data-close-dlg>Cancel</button>
+      <button type="button" class="btn btn-primary" id="ed-resize-apply">Apply Resize</button>
+    </div>
+  </dialog>
+
+  <!-- DOWNLOAD / EXPORT DIALOG -->
+  <dialog id="ed-export-dialog" class="zb-dialog" closedby="any" aria-labelledby="ed-export-title">
+    <div class="zb-dialog-head">
+      <h1 id="ed-export-title">Export Design</h1>
+      <button type="button" class="btn btn-ghost btn-icon" data-close-dlg aria-label="Close"><Icon name="x" size={18} /></button>
+    </div>
+    <div class="zb-dialog-body">
+      <div class="field">
+        <label class="field-label" for="ed-export-format">File format</label>
+        <select id="ed-export-format" class="select">
+          <option value="png">PNG — High quality raster (current page)</option>
+          <option value="jpeg">JPEG — Compressed photo (current page)</option>
+          <option value="svg">SVG — Crisp scalable vector (current page)</option>
+          <option value="pdf">PDF — Print-ready document (all pages)</option>
+          <option value="json">Zubizi JSON — Editable project backup</option>
+        </select>
+      </div>
+      <div class="ed-prop-row" id="ed-export-scale-wrap">
+        <div class="field">
+          <label class="field-label" for="ed-export-scale">Resolution scale</label>
+          <select id="ed-export-scale" class="select">
+            <option value="1">1× (Standard)</option>
+            <option value="2" selected>2× (Sharp Retina)</option>
+            <option value="3">3× (High-DPI Print)</option>
+          </select>
+        </div>
+        <div class="field" id="ed-export-quality-wrap" hidden>
+          <label class="field-label" for="ed-export-quality">JPEG Quality</label>
+          <input type="range" id="ed-export-quality" min="0.5" max="1" step="0.02" value="0.92" />
+        </div>
+      </div>
+      <p class="muted" id="ed-export-dims" style="font-size:0.82rem;"></p>
+    </div>
+    <div class="zb-dialog-foot">
+      <button type="button" class="btn btn-secondary" data-close-dlg>Cancel</button>
+      <button type="button" class="btn btn-primary" id="ed-export-run">
+        <Icon name="download" size={16} />
+        Download File
+      </button>
+    </div>
+  </dialog>
+
+  <!-- SHARE DIALOG -->
+  <dialog id="ed-share-dialog" class="zb-dialog" closedby="any" aria-labelledby="ed-share-title">
+    <div class="zb-dialog-head">
+      <h1 id="ed-share-title">Share & Backup</h1>
+      <button type="button" class="btn btn-ghost btn-icon" data-close-dlg aria-label="Close"><Icon name="x" size={18} /></button>
+    </div>
+    <div class="zb-dialog-body">
+      <p class="secondary" style="font-size:0.88rem;">
+        Your project is saved locally inside this browser. Export a <code>.zubizi.json</code> file to share the editable source with collaborators or open it on another device.
+      </p>
+      <div class="field">
+        <label class="field-label" for="ed-share-url">Local Workspace URL</label>
+        <div style="display:flex;gap:0.45rem;">
+          <input type="text" id="ed-share-url" class="input input-sm mono" readonly />
+          <button type="button" class="btn btn-secondary btn-sm" id="ed-copy-url">Copy</button>
+        </div>
+      </div>
+      <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+        <button type="button" class="btn btn-secondary btn-sm" id="ed-share-export-json">Export Editable JSON</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="ed-share-present">Present Slides</button>
+      </div>
+    </div>
+    <div class="zb-dialog-foot">
+      <button type="button" class="btn btn-primary" data-close-dlg>Done</button>
+    </div>
+  </dialog>
+
+  <!-- KEYBOARD SHORTCUTS DIALOG -->
+  <dialog id="ed-shortcuts-dialog" class="zb-dialog" closedby="any" aria-labelledby="ed-sc-title">
+    <div class="zb-dialog-head">
+      <h1 id="ed-sc-title">Keyboard Shortcuts</h1>
+      <button type="button" class="btn btn-ghost btn-icon" data-close-dlg aria-label="Close"><Icon name="x" size={18} /></button>
+    </div>
+    <div class="zb-dialog-body">
+      <div class="sc-grid">
+        <div><kbd>Ctrl/⌘ + Z</kbd><span>Undo</span></div>
+        <div><kbd>Ctrl/⌘ + Shift + Z</kbd><span>Redo</span></div>
+        <div><kbd>Ctrl/⌘ + D</kbd><span>Duplicate selection</span></div>
+        <div><kbd>Ctrl/⌘ + C / V</kbd><span>Copy / Paste</span></div>
+        <div><kbd>Ctrl/⌘ + A</kbd><span>Select all objects</span></div>
+        <div><kbd>Ctrl/⌘ + G</kbd><span>Group selection</span></div>
+        <div><kbd>Ctrl/⌘ + Shift + G</kbd><span>Ungroup</span></div>
+        <div><kbd>Delete / Backspace</kbd><span>Delete selection</span></div>
+        <div><kbd>Arrows</kbd><span>Nudge 1px (Shift: 10px)</span></div>
+        <div><kbd>Space + Drag</kbd><span>Pan viewport</span></div>
+        <div><kbd>Ctrl/⌘ + Wheel</kbd><span>Zoom canvas</span></div>
+        <div><kbd>Escape</kbd><span>Clear selection / exit mode</span></div>
+      </div>
+    </div>
+  </dialog>
+</BaseLayout>
+
+<style>
+  .sc-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 0.65rem;
+  }
+  .sc-grid > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.5rem 0.65rem;
+    border-radius: var(--radius-xs);
+    background: var(--bg-subtle);
+    font-size: 0.82rem;
+  }
+  @media (max-width: 720px) {
+    .ed-btn-label { display: none; }
+  }
+</style>
+
+<script>
+  import { bootGraphicEditor } from '../../scripts/editor/editorApp';
+  bootGraphicEditor();
+</script>

@@ -1,0 +1,101 @@
+---
+import DashboardLayout from '../layouts/DashboardLayout.astro';
+import Icon from '../components/shared/Icon.astro';
+---
+
+<DashboardLayout title="My Projects | Zubizi Graphic Design" activeNav="projects">
+  <span slot="topbar-left" style="font-weight:700;font-size:0.95rem;">My Projects</span>
+
+  <section style="display:flex;align-items:flex-end;justify-content:space-between;gap:1rem;flex-wrap:wrap;">
+    <div>
+      <h1 style="font-size:clamp(1.5rem,2.6vw,2rem);">Your Projects</h1>
+      <p class="secondary" style="font-size:0.92rem;">Manage designs, presentations, and documents saved locally in your studio.</p>
+    </div>
+    <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+      <button type="button" class="btn btn-secondary btn-sm" id="prj-import-btn">Import JSON</button>
+      <input type="file" id="prj-import-file" accept=".json,application/json" hidden />
+      <button type="button" class="btn btn-primary btn-sm" id="prj-create-btn"><Icon name="plus" size={15} /> New Design</button>
+    </div>
+  </section>
+
+  <section style="display:flex;align-items:center;justify-content:space-between;gap:0.75rem;flex-wrap:wrap;">
+    <div style="display:flex;gap:0.4rem;flex-wrap:wrap;">
+      <button type="button" class="chip is-active" data-prj-filter="all" aria-pressed="true">All</button>
+      <button type="button" class="chip" data-prj-filter="design" aria-pressed="false">Designs</button>
+      <button type="button" class="chip" data-prj-filter="presentation" aria-pressed="false">Presentations</button>
+      <button type="button" class="chip" data-prj-filter="document" aria-pressed="false">Documents</button>
+      <button type="button" class="chip" data-prj-filter="favorites" aria-pressed="false">Favorites</button>
+    </div>
+    <div style="display:flex;gap:0.5rem;align-items:center;">
+      <input type="search" id="prj-search" class="input input-sm" placeholder="Filter by title…" style="width:200px;" />
+      <select id="prj-sort" class="select input-sm" style="width:140px;" aria-label="Sort projects">
+        <option value="updated">Last edited</option>
+        <option value="title">Title A–Z</option>
+      </select>
+    </div>
+  </section>
+
+  <section id="prj-list-host" class="cards-grid"></section>
+</DashboardLayout>
+
+<script>
+  import { createId } from '../lib/editor/defaults';
+  import { listProjects, saveProject } from '../lib/storage/localStore';
+  import { renderProjectCards } from '../scripts/shared/projectCards';
+  import { showToast } from '../scripts/shared/ui';
+
+  let filter = 'all';
+  let q = '';
+  let sortBy = 'updated';
+  const host = document.getElementById('prj-list-host')!;
+
+  const render = () => {
+    let items = listProjects(false);
+    if (filter === 'favorites') items = items.filter((p) => p.favorite);
+    else if (filter !== 'all') items = items.filter((p) => p.kind === filter);
+    if (q) items = items.filter((p) => p.title.toLowerCase().includes(q) || p.category.toLowerCase().includes(q));
+    if (sortBy === 'title') items.sort((a, b) => a.title.localeCompare(b.title));
+
+    renderProjectCards(
+      host,
+      items,
+      `<div class="empty-state" style="grid-column:1/-1;"><p>No projects yet. Click <strong>New Design</strong> or import a <code>.zubizi.json</code> file.</p></div>`,
+      render
+    );
+  };
+
+  document.querySelectorAll<HTMLButtonElement>('[data-prj-filter]').forEach((b) =>
+    b.addEventListener('click', () => {
+      filter = b.dataset.prjFilter || 'all';
+      document.querySelectorAll('[data-prj-filter]').forEach((x) => {
+        x.classList.toggle('is-active', x === b);
+        x.setAttribute('aria-pressed', String(x === b));
+      });
+      render();
+    })
+  );
+  document.getElementById('prj-search')?.addEventListener('input', (e) => { q = (e.target as HTMLInputElement).value.trim().toLowerCase(); render(); });
+  document.getElementById('prj-sort')?.addEventListener('change', (e) => { sortBy = (e.target as HTMLSelectElement).value; render(); });
+  document.getElementById('prj-create-btn')?.addEventListener('click', () => window.dispatchEvent(new CustomEvent('zb:open-create-dialog')));
+
+  const importFile = document.getElementById('prj-import-file') as HTMLInputElement;
+  document.getElementById('prj-import-btn')?.addEventListener('click', () => importFile.click());
+  importFile.addEventListener('change', async () => {
+    const file = importFile.files?.[0];
+    if (!file) return;
+    try {
+      const parsed = JSON.parse(await file.text());
+      if (!parsed.pages || !Array.isArray(parsed.pages)) throw new Error('Missing pages array');
+      parsed.id = createId('prj');
+      parsed.trashed = false;
+      saveProject(parsed);
+      showToast(`Imported "${parsed.title || 'Project'}"`, 'success');
+      render();
+    } catch {
+      showToast('Invalid Zubizi JSON project file', 'error');
+    }
+    importFile.value = '';
+  });
+
+  render();
+</script>

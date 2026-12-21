@@ -1,0 +1,218 @@
+---
+import DashboardLayout from '../../layouts/DashboardLayout.astro';
+import Icon from '../../components/shared/Icon.astro';
+
+const styles = [
+  'Photorealistic',
+  'Cinematic',
+  '3D Render',
+  'Anime',
+  'Illustration',
+  'Product Photography',
+  'Minimalist',
+  'Luxury',
+  'Editorial',
+  'Poster Design',
+];
+
+const ratios = [
+  { label: '1:1 Square', w: 1024, h: 1024 },
+  { label: '16:9 Wide', w: 1280, h: 720 },
+  { label: '9:16 Vertical', w: 720, h: 1280 },
+  { label: '4:5 Portrait', w: 1024, h: 1280 },
+  { label: '3:2 Photo', w: 1200, h: 800 },
+];
+---
+
+<DashboardLayout title="AI Image Studio | Zubizi Graphic Design" activeNav="ai-image">
+  <span slot="topbar-left" style="font-weight:700;font-size:0.95rem;">AI Image Studio</span>
+  <span slot="topbar-right" id="img-provider-pill" class="badge badge-neutral">Checking…</span>
+
+  <div id="img-provider-banner" class="provider-notice">
+    <Icon name="alert" size={18} />
+    <div><strong>Checking image generation provider…</strong>API keys stay server-side inside <code>.env</code>.</div>
+  </div>
+
+  <div class="studio-split">
+    <form id="img-gen-form" class="card" style="padding:1.25rem;display:flex;flex-direction:column;gap:0.95rem;">
+      <div class="field">
+        <label class="field-label" for="img-prompt">Prompt</label>
+        <textarea id="img-prompt" class="textarea" placeholder="Describe the subject, lighting, mood, camera angle, and colors…" required></textarea>
+      </div>
+      <div class="field">
+        <label class="field-label" for="img-neg">Negative prompt (optional)</label>
+        <input type="text" id="img-neg" class="input input-sm" placeholder="blurry, watermark, low contrast, distorted text…" />
+      </div>
+      <div class="field">
+        <label class="field-label" for="img-ratio">Aspect ratio &amp; dimensions</label>
+        <select id="img-ratio" class="select input-sm">
+          {ratios.map((r) => <option value={`${r.w}x${r.h}`}>{r.label} ({r.w} × {r.h})</option>)}
+        </select>
+      </div>
+      <div class="field">
+        <span class="field-label">Style preset</span>
+        <div style="display:flex;flex-wrap:wrap;gap:0.35rem;">
+          {styles.map((s, i) => (
+            <button type="button" class={`chip ${i === 0 ? 'is-active' : ''}`} style="font-size:0.78rem;padding:0.3rem 0.65rem;" data-img-style={s} aria-pressed={i === 0 ? 'true' : 'false'}>{s}</button>
+          ))}
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.65rem;">
+        <div class="field">
+          <label class="field-label" for="img-count">Variations</label>
+          <select id="img-count" class="select input-sm">
+            <option value="1">1 image</option>
+            <option value="2">2 images</option>
+            <option value="4">4 images (local SD)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label class="field-label" for="img-ref">Reference image</label>
+          <input type="file" id="img-ref" class="input input-sm" accept="image/*" style="padding:0.25rem;" />
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary" id="img-gen-btn">
+        <Icon name="sparkles" size={16} />
+        Generate Image
+      </button>
+    </form>
+
+    <div style="display:flex;flex-direction:column;gap:1rem;">
+      <section class="card" style="padding:1.25rem;min-height:340px;display:flex;flex-direction:column;gap:0.9rem;">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <h2 style="font-size:1.02rem;">Output Preview</h2>
+          <span class="muted mono" style="font-size:0.76rem;" id="img-out-dims">1024 × 1024</span>
+        </div>
+        <div id="img-output-area" class="empty-state" style="flex:1;">
+          <Icon name="image" size={32} />
+          <p style="font-size:0.88rem;max-width:38ch;">Connect <code>LOCAL_SD_URL</code> (free self-hosted SD), <code>HUGGINGFACE_API_KEY</code>, or <code>OPENAI_API_KEY</code> to generate real images directly into your projects.</p>
+        </div>
+      </section>
+
+      <section>
+        <h2 style="font-size:1rem;margin-bottom:0.65rem;">Generation History</h2>
+        <div id="img-history-grid" class="cards-grid"></div>
+      </section>
+    </div>
+  </div>
+</DashboardLayout>
+
+<style>
+  .studio-split { display: grid; grid-template-columns: minmax(290px, 380px) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+  @media (max-width: 960px) { .studio-split { grid-template-columns: 1fr; } }
+</style>
+
+<script>
+  import { createId, createImageElement, createProject } from '../../lib/editor/defaults';
+  import { getImageHistory, saveImageHistory, saveProject } from '../../lib/storage/localStore';
+  import { fetchProviderStatus, showToast } from '../../scripts/shared/ui';
+
+  let style = 'Photorealistic';
+  const banner = document.getElementById('img-provider-banner')!;
+  const pill = document.getElementById('img-provider-pill')!;
+  const outArea = document.getElementById('img-output-area')!;
+  const ratioSel = document.getElementById('img-ratio') as HTMLSelectElement;
+  const dimsLabel = document.getElementById('img-out-dims')!;
+  const histGrid = document.getElementById('img-history-grid')!;
+
+  const renderHistory = () => {
+    const items = getImageHistory();
+    if (!items.length) {
+      histGrid.innerHTML = `<div class="muted" style="font-size:0.84rem;">No generated images recorded yet.</div>`;
+      return;
+    }
+    histGrid.innerHTML = items
+      .map(
+        (it) => `<div class="card" style="overflow:hidden;">
+          <img src="${it.imageUrl}" alt="${it.prompt.replace(/"/g, '&quot;')}" style="width:100%;aspect-ratio:1;object-fit:cover;" loading="lazy"/>
+          <div style="padding:0.65rem 0.75rem;display:flex;flex-direction:column;gap:0.35rem;">
+            <div class="truncate" style="font-size:0.8rem;font-weight:600;">${it.prompt.replace(/</g, '&lt;')}</div>
+            <div class="muted mono" style="font-size:0.7rem;">${it.width}×${it.height} · ${it.style}</div>
+            <div style="display:flex;gap:0.3rem;">
+              <button type="button" class="btn btn-secondary btn-sm" data-send-ed="${it.id}">Send to Editor</button>
+              <a href="${it.imageUrl}" download="zubizi-ai-${it.id}.png" class="btn btn-ghost btn-sm">Download</a>
+            </div>
+          </div>
+        </div>`
+      )
+      .join('');
+    histGrid.querySelectorAll<HTMLButtonElement>('[data-send-ed]').forEach((btn) =>
+      btn.addEventListener('click', () => {
+        const it = getImageHistory().find((x) => x.id === btn.dataset.sendEd);
+        if (!it) return;
+        const prj = createProject({ title: it.prompt.slice(0, 32) || 'AI Image Design', width: it.width, height: it.height });
+        prj.pages[0].elements.push(createImageElement(it.imageUrl, it.width, it.height, { x: 0, y: 0, width: it.width, height: it.height, name: 'AI Image' }));
+        saveProject(prj);
+        window.location.href = `/editor/${prj.id}`;
+      })
+    );
+  };
+
+  void fetchProviderStatus().then((st) => {
+    if (st?.image?.configured) {
+      pill.className = 'badge badge-success';
+      pill.textContent = `Connected · ${st.image.activeProvider}`;
+      banner.classList.add('is-connected');
+      banner.innerHTML = `<div><strong>Image provider connected (${st.image.activeProvider})</strong>Prompts are dispatched server-side. Provider rate limits or credits apply.</div>`;
+    } else {
+      pill.className = 'badge badge-warning';
+      pill.textContent = 'Not connected';
+      banner.innerHTML = `<div><strong>No image provider connected</strong>Configure <code>LOCAL_SD_URL</code> (local self-hosted), <code>HUGGINGFACE_API_KEY</code>, <code>OPENAI_API_KEY</code>, <code>STABILITY_API_KEY</code>, or <code>REPLICATE_API_TOKEN</code> in <code>.env</code>. Zubizi never fakes image outputs.</div>`;
+    }
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-img-style]').forEach((b) =>
+    b.addEventListener('click', () => {
+      style = b.dataset.imgStyle || 'Photorealistic';
+      document.querySelectorAll('[data-img-style]').forEach((x) => {
+        x.classList.toggle('is-active', x === b);
+        x.setAttribute('aria-pressed', String(x === b));
+      });
+    })
+  );
+  ratioSel.addEventListener('change', () => { dimsLabel.textContent = ratioSel.value.replace('x', ' × '); });
+
+  document.getElementById('img-gen-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const prompt = (document.getElementById('img-prompt') as HTMLTextAreaElement).value.trim();
+    const neg = (document.getElementById('img-neg') as HTMLInputElement).value.trim();
+    const [w, h] = ratioSel.value.split('x').map(Number);
+    const count = Number((document.getElementById('img-count') as HTMLSelectElement).value) || 1;
+    const btn = document.getElementById('img-gen-btn') as HTMLButtonElement;
+    btn.disabled = true;
+    btn.textContent = 'Generating…';
+    outArea.className = '';
+    outArea.innerHTML = `<div class="skeleton" style="width:100%;height:260px;"></div>`;
+
+    try {
+      const res = await fetch('/api/ai/image', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt, negativePrompt: neg, width: w, height: h, style, count }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok || !data.images?.length) {
+        outArea.className = 'provider-notice';
+        outArea.innerHTML = `<div><strong>Cannot generate image right now</strong>${String(data.error || 'No provider connected.').replace(/</g, '&lt;')}</div>`;
+        showToast('Image provider unavailable', 'error');
+      } else {
+        outArea.innerHTML = `<div class="cards-grid">${data.images.map((url: string) => `<img src="${url}" alt="${prompt.replace(/"/g, '&quot;')}" style="width:100%;border-radius:var(--radius-sm);box-shadow:var(--shadow-sm);" />`).join('')}</div>`;
+        const hist = getImageHistory();
+        for (const imgUrl of data.images) {
+          hist.unshift({ id: createId('im'), prompt, negativePrompt: neg, aspectRatio: `${w}:${h}`, width: w, height: h, style, provider: data.provider || 'AI', imageUrl: imgUrl, createdAt: new Date().toISOString() });
+        }
+        saveImageHistory(hist);
+        renderHistory();
+        showToast(`Generated ${data.images.length} image(s)`, 'success');
+      }
+    } catch {
+      outArea.className = 'provider-notice';
+      outArea.innerHTML = `<div><strong>Request failed</strong>Could not contact <code>/api/ai/image</code>.</div>`;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Generate Image';
+    }
+  });
+
+  renderHistory();
+</script>

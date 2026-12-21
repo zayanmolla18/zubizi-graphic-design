@@ -1,0 +1,9 @@
+---
+import GraphicEditor from '../../components/editor/GraphicEditor.astro';
+
+export const prerender = false;
+
+const { id = '' } = Astro.params;
+---
+
+<GraphicEditor projectId={id} />

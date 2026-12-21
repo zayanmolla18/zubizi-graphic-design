@@ -1,0 +1,237 @@
+---
+import DashboardLayout from '../layouts/DashboardLayout.astro';
+import Icon from '../components/shared/Icon.astro';
+import { FORMAT_PRESETS } from '../lib/editor/catalog';
+import { DESIGN_TEMPLATES } from '../lib/templates';
+import { renderPageToSvgString } from '../lib/editor/defaults';
+
+const recommended = DESIGN_TEMPLATES.slice(0, 4);
+const aiShortcuts = [
+  { title: 'Zubizi AI Chat', desc: 'Brainstorm concepts, campaigns, and visual direction.', href: '/ai', icon: 'sparkles', bg: 'linear-gradient(135deg,#6D28D9,#4F46E5)' },
+  { title: 'Zubizi Flow', desc: 'Scene-by-scene storyboard & cinematic AI studio.', href: '/flow', icon: 'film', bg: 'linear-gradient(135deg,#1F1338,#7C3AED)' },
+  { title: 'AI Image Studio', desc: 'Generate visuals with style presets & dimensions.', href: '/ai/image', icon: 'image', bg: 'linear-gradient(135deg,#4F46E5,#0284C7)' },
+  { title: 'AI Video Studio', desc: 'Text & image-to-video queue with camera controls.', href: '/ai/video', icon: 'video', bg: 'linear-gradient(135deg,#ED6126,#7C3AED)' },
+  { title: 'AI Design Generator', desc: 'Structured briefs turned into editable layouts.', href: '/ai/design', icon: 'wand', bg: 'linear-gradient(135deg,#7C3AED,#38BDF8)' },
+  { title: 'AI Presentations', desc: 'Create slide decks and open in Present Mode.', href: '/ai/presentation', icon: 'slides', bg: 'linear-gradient(135deg,#0F766E,#0284C7)' },
+];
+---
+
+<DashboardLayout title="Dashboard | Zubizi Graphic Design" activeNav="home">
+  <span slot="topbar-left" style="font-weight:700;font-size:0.95rem;">Workspace Home</span>
+
+  <section class="dash-hero force-dark-brand">
+    <span class="badge" style="background:rgba(255,255,255,0.12);color:#fff;border-color:rgba(255,255,255,0.22);align-self:flex-start;">
+      <Icon name="sparkles" size={13} />
+      Zubizi Graphic Design Studio
+    </span>
+    <h1 id="dash-welcome">What will you design today?</h1>
+    <p>Jump straight into an editable graphic, presentation, document, or cinematic storyboard—saved privately right in your browser.</p>
+    <div class="dash-search-row">
+      <div class="dash-search-wrap">
+        <Icon name="search" size={18} />
+        <input
+          type="search"
+          id="dash-search"
+          class="dash-search-input"
+          placeholder="Search formats, templates, or projects…"
+          aria-label="Search formats, templates, or projects"
+        />
+      </div>
+      <button type="button" class="btn btn-spark" id="dash-hero-create" style="height:46px;padding-inline:1.25rem;">
+        <Icon name="plus" size={17} />
+        Create a design
+      </button>
+    </div>
+  </section>
+
+  <!-- Quick-start design categories (ALL 18 formats!) -->
+  <section aria-labelledby="sec-formats">
+    <div class="section-head">
+      <div>
+        <h2 id="sec-formats">Quick-start formats</h2>
+        <p>Click any format to launch a fresh artboard at the exact recommended resolution.</p>
+      </div>
+      <button type="button" class="btn btn-ghost btn-sm" id="dash-custom-size-btn">Custom size →</button>
+    </div>
+    <div class="format-strip" id="dash-formats-grid">
+      {FORMAT_PRESETS.map((p) => {
+        const aspect = p.width / p.height;
+        const boxW = aspect >= 1 ? 58 : Math.max(24, Math.round(46 * aspect));
+        const boxH = aspect >= 1 ? Math.max(22, Math.round(58 / aspect)) : 46;
+        return (
+          <button
+            type="button"
+            class="format-tile"
+            data-search-text={`${p.label} ${p.category} ${p.description}`.toLowerCase()}
+            data-new-format={p.id}
+            data-w={p.width}
+            data-h={p.height}
+            data-label={p.label}
+            data-kind={p.kind}
+            data-category={p.category}
+          >
+            <div class="format-tile-preview">
+              <div class="format-tile-ratio" style={`width:${boxW}px;height:${boxH}px;`}></div>
+            </div>
+            <strong>{p.label}</strong>
+            <span>{p.id === 'custom' ? 'Any size' : `${p.width} × ${p.height}`}</span>
+          </button>
+        );
+      })}
+    </div>
+  </section>
+
+  <!-- Recent Projects (hydrated live from localStore) -->
+  <section aria-labelledby="sec-recent">
+    <div class="section-head">
+      <div>
+        <h2 id="sec-recent">Recent projects</h2>
+        <p>Pick up right where you left off.</p>
+      </div>
+      <a href="/projects" class="btn btn-ghost btn-sm">View all projects →</a>
+    </div>
+    <div class="cards-grid" id="dash-recent-projects"></div>
+  </section>
+
+  <!-- AI Creation Shortcuts -->
+  <section aria-labelledby="sec-ai">
+    <div class="section-head">
+      <div>
+        <h2 id="sec-ai">AI creation shortcuts</h2>
+        <p>Powered by Zubizi AI &amp; Flow with clean server-side provider adapters.</p>
+      </div>
+      <a href="/settings#providers" class="btn btn-ghost btn-sm">Provider status →</a>
+    </div>
+    <div class="ai-shortcuts-grid">
+      {aiShortcuts.map((s) => (
+        <a href={s.href} class="ai-shortcut">
+          <div class="ai-shortcut-icon" style={`background:${s.bg};`}>
+            <Icon name={s.icon} size={20} />
+          </div>
+          <h3>{s.title}</h3>
+          <p>{s.desc}</p>
+        </a>
+      ))}
+    </div>
+  </section>
+
+  <!-- Recommended Templates -->
+  <section aria-labelledby="sec-tpls">
+    <div class="section-head">
+      <div>
+        <h2 id="sec-tpls">Recommended templates</h2>
+        <p>Original Zubizi compositions ready to customize in the editor.</p>
+      </div>
+      <a href="/templates" class="btn btn-ghost btn-sm">Explore template library →</a>
+    </div>
+    <div class="cards-grid" id="dash-templates-grid">
+      {recommended.map((t) => (
+        <a
+          href={`/editor?template=${t.id}`}
+          class="template-card"
+          data-search-text={`${t.title} ${t.category} ${t.tags.join(' ')}`.toLowerCase()}
+        >
+          <div class="card-thumb" set:html={renderPageToSvgString(t.pages[0], t.width, t.height).replace('<svg ', '<svg class="zb-mini-svg" ')} />
+          <div class="card-meta">
+            <div class="card-title">{t.title}</div>
+            <div class="card-sub">{t.formatLabel}</div>
+          </div>
+        </a>
+      ))}
+    </div>
+  </section>
+
+  <!-- Recently Uploaded Assets -->
+  <section aria-labelledby="sec-uploads">
+    <div class="section-head">
+      <div>
+        <h2 id="sec-uploads">Recently uploaded assets</h2>
+        <p>Images, SVGs, fonts, and video clips stored in your browser library.</p>
+      </div>
+      <a href="/uploads" class="btn btn-ghost btn-sm">Manage uploads →</a>
+    </div>
+    <div id="dash-recent-uploads"></div>
+  </section>
+</DashboardLayout>
+
+<script>
+  import { createProject } from '../lib/editor/defaults';
+  import { getSettings, listAssets, listProjects, saveProject } from '../lib/storage/localStore';
+  import { renderProjectCards } from '../scripts/shared/projectCards';
+
+  const settings = getSettings();
+  const welcome = document.getElementById('dash-welcome');
+  if (welcome && settings.displayName && settings.displayName !== 'Creative Studio User') {
+    welcome.textContent = `Welcome back, ${settings.displayName.split(' ')[0]}`;
+  }
+
+  document.getElementById('dash-hero-create')?.addEventListener('click', () => {
+    window.dispatchEvent(new CustomEvent('zb:open-create-dialog'));
+  });
+  document.getElementById('dash-custom-size-btn')?.addEventListener('click', () => {
+    window.dispatchEvent(new CustomEvent('zb:open-create-dialog'));
+  });
+
+  // Format tiles launch editor directly
+  document.querySelectorAll<HTMLButtonElement>('[data-new-format]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (btn.dataset.newFormat === 'custom') {
+        window.dispatchEvent(new CustomEvent('zb:open-create-dialog'));
+        return;
+      }
+      const kind = (btn.dataset.kind as 'design' | 'presentation' | 'document') || 'design';
+      if (kind === 'document') {
+        window.location.href = '/documents?new=1';
+        return;
+      }
+      const prj = createProject({
+        title: `Untitled ${btn.dataset.label || 'Design'}`,
+        width: Number(btn.dataset.w) || 1080,
+        height: Number(btn.dataset.h) || 1080,
+        kind,
+        category: btn.dataset.category || 'Social Media',
+      });
+      saveProject(prj);
+      window.location.href = kind === 'presentation' ? `/presentations?id=${prj.id}` : `/editor/${prj.id}`;
+    });
+  });
+
+  // Render recent projects with three-dot menu (Rename, Duplicate, Favorite, Export JSON, Trash, Delete)
+  const recentHost = document.getElementById('dash-recent-projects')!;
+  const drawRecents = () => {
+    renderProjectCards(
+      recentHost,
+      listProjects().slice(0, 8),
+      `<div class="empty-state" style="grid-column:1/-1;"><p>No projects yet. Click <strong>Create a design</strong> above to start your first project.</p></div>`,
+      drawRecents
+    );
+  };
+  drawRecents();
+
+  // Render recent uploads
+  const uploadsHost = document.getElementById('dash-recent-uploads')!;
+  void listAssets().then((assets) => {
+    if (!assets.length) {
+      uploadsHost.innerHTML = `<div class="empty-state" style="padding:1.8rem;"><p style="font-size:0.88rem;">No uploaded assets yet. Add brand logos, photos, SVGs, or custom fonts in the <a href="/uploads" style="color:var(--brand-accent);text-decoration:underline;">Asset Library</a>.</p></div>`;
+      return;
+    }
+    uploadsHost.innerHTML = `<div class="format-strip">${assets
+      .slice(0, 6)
+      .map((a) =>
+        a.kind === 'image' || a.kind === 'svg'
+          ? `<a href="/uploads" class="format-tile" style="padding:0.5rem;"><div class="format-tile-preview" style="height:84px;overflow:hidden;"><img src="${a.dataUrl || ''}" alt="${a.name.replace(/"/g, '&quot;')}" style="width:100%;height:100%;object-fit:cover;" loading="lazy"/></div><strong class="truncate" style="width:100%;font-size:0.78rem;">${a.name.replace(/</g, '&lt;')}</strong></a>`
+          : `<a href="/uploads" class="format-tile"><div class="format-tile-preview" style="height:84px;"><span class="badge badge-violet">${a.kind.toUpperCase()}</span></div><strong class="truncate" style="width:100%;font-size:0.78rem;">${a.name.replace(/</g, '&lt;')}</strong></a>`
+      )
+      .join('')}</div>`;
+  });
+
+  // Live search filter across formats, templates, and recent projects
+  const searchInput = document.getElementById('dash-search') as HTMLInputElement | null;
+  searchInput?.addEventListener('input', () => {
+    const q = searchInput.value.trim().toLowerCase();
+    document.querySelectorAll<HTMLElement>('[data-search-text]').forEach((el) => {
+      const hay = el.dataset.searchText || '';
+      el.hidden = Boolean(q && !hay.includes(q));
+    });
+  });
+</script>

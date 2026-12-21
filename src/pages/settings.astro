@@ -1,0 +1,180 @@
+---
+import DashboardLayout from '../layouts/DashboardLayout.astro';
+---
+
+<DashboardLayout title="Settings | Zubizi Graphic Design" activeNav="settings">
+  <span slot="topbar-left" style="font-weight:700;font-size:0.95rem;">Settings</span>
+
+  <div style="display:flex;flex-direction:column;gap:1.25rem;max-width:920px;">
+    <section>
+      <h1 style="font-size:clamp(1.5rem,2.6vw,2rem);">Workspace Settings</h1>
+      <p class="secondary" style="font-size:0.92rem;">Manage appearance, editor defaults, local backups, and server-side AI provider diagnostics.</p>
+    </section>
+
+    <!-- Profile & Appearance -->
+    <section class="card" style="padding:1.35rem;display:flex;flex-direction:column;gap:1rem;">
+      <h2 style="font-size:1.08rem;">Profile &amp; Appearance</h2>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0.85rem;">
+        <div class="field">
+          <label class="field-label" for="set-name">Display Name</label>
+          <input type="text" id="set-name" class="input input-sm" />
+        </div>
+        <div class="field">
+          <label class="field-label" for="set-email">Email</label>
+          <input type="email" id="set-email" class="input input-sm" />
+        </div>
+      </div>
+      <div class="field">
+        <span class="field-label">Color Scheme (3-state preference)</span>
+        <div style="display:flex;gap:0.5rem;flex-wrap:wrap;" role="radiogroup" aria-label="Theme preference">
+          <button type="button" class="chip" data-theme-opt="system">System default</button>
+          <button type="button" class="chip" data-theme-opt="light">Light</button>
+          <button type="button" class="chip" data-theme-opt="dark">Dark</button>
+        </div>
+        <span class="muted" style="font-size:0.78rem;" id="set-theme-note"></span>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:0.75rem;">
+        <div class="field">
+          <label class="field-label" for="set-def-w">Default Width (px)</label>
+          <input type="number" id="set-def-w" class="input input-sm mono" min="100" max="6000" />
+        </div>
+        <div class="field">
+          <label class="field-label" for="set-def-h">Default Height (px)</label>
+          <input type="number" id="set-def-h" class="input input-sm mono" min="100" max="6000" />
+        </div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;">
+        <button type="button" class="btn btn-primary btn-sm" id="set-save-btn">Save Preferences</button>
+      </div>
+    </section>
+
+    <!-- Live AI Provider Diagnostics -->
+    <section id="providers" class="card" style="padding:1.35rem;display:flex;flex-direction:column;gap:0.9rem;">
+      <div>
+        <h2 style="font-size:1.08rem;">AI Provider Diagnostics</h2>
+        <p class="muted" style="font-size:0.84rem;margin-top:0.2rem;">Shows boolean configuration status from server environment variables only. Secret API keys are never sent to the browser.</p>
+      </div>
+      <div id="set-providers-list" style="display:flex;flex-direction:column;gap:0.7rem;">
+        <div class="skeleton" style="height:64px;"></div>
+      </div>
+    </section>
+
+    <!-- Data Backup & Reset -->
+    <section class="card" style="padding:1.35rem;display:flex;flex-direction:column;gap:0.85rem;">
+      <h2 style="font-size:1.08rem;">Local Storage &amp; Backup</h2>
+      <p class="secondary" style="font-size:0.88rem;">Export all projects, Brand Kit settings, favorites, and Zubizi Flow scenes as a single JSON backup file.</p>
+      <div style="display:flex;gap:0.6rem;flex-wrap:wrap;">
+        <button type="button" class="btn btn-secondary btn-sm" id="set-export-all">Export Full Backup JSON</button>
+        <button type="button" class="btn btn-danger btn-sm" id="set-clear-btn">Clear All Local Data</button>
+      </div>
+    </section>
+  </div>
+
+  <dialog id="set-clear-dialog" class="zb-dialog" aria-labelledby="set-clear-title">
+    <div class="zb-dialog-head"><h1 id="set-clear-title">Clear all local studio data?</h1></div>
+    <div class="zb-dialog-body"><p class="secondary">This removes locally stored projects, assets, Brand Kit edits, and settings from this browser.</p></div>
+    <div class="zb-dialog-foot">
+      <form method="dialog" style="display:flex;gap:0.5rem;">
+        <button value="cancel" class="btn btn-secondary" autofocus>Cancel</button>
+        <button value="confirm" class="btn btn-danger">Clear Everything</button>
+      </form>
+    </div>
+  </dialog>
+</DashboardLayout>
+
+<script>
+  import { clearAllLocalData, exportAllStudioData, getSettings, saveSettings } from '../lib/storage/localStore';
+  import { exportBlobDownload } from '../lib/export/canvasExporter';
+  import { fetchProviderStatus, showToast } from '../scripts/shared/ui';
+
+  let settings = getSettings();
+  const nameIn = document.getElementById('set-name') as HTMLInputElement;
+  const emailIn = document.getElementById('set-email') as HTMLInputElement;
+  const dwIn = document.getElementById('set-def-w') as HTMLInputElement;
+  const dhIn = document.getElementById('set-def-h') as HTMLInputElement;
+  const note = document.getElementById('set-theme-note')!;
+
+  const syncUi = () => {
+    nameIn.value = settings.displayName;
+    emailIn.value = settings.email;
+    dwIn.value = String(settings.defaultWidth);
+    dhIn.value = String(settings.defaultHeight);
+    const sysDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    note.textContent = settings.theme === 'system' ? `Following OS preference (currently ${sysDark ? 'dark' : 'light'}).` : `Pinned to ${settings.theme} mode.`;
+    document.querySelectorAll<HTMLButtonElement>('[data-theme-opt]').forEach((b) =>
+      b.classList.toggle('is-active', b.dataset.themeOpt === settings.theme)
+    );
+  };
+
+  document.querySelectorAll<HTMLButtonElement>('[data-theme-opt]').forEach((b) =>
+    b.addEventListener('click', () => {
+      settings = saveSettings({ theme: b.dataset.themeOpt as 'system' | 'light' | 'dark' });
+      syncUi();
+      showToast(`Theme set to ${settings.theme}`, 'success', 1600);
+    })
+  );
+
+  document.getElementById('set-save-btn')?.addEventListener('click', () => {
+    settings = saveSettings({
+      displayName: nameIn.value.trim() || 'Creative Studio User',
+      email: emailIn.value.trim(),
+      defaultWidth: Math.max(100, Number(dwIn.value) || 1080),
+      defaultHeight: Math.max(100, Number(dhIn.value) || 1080),
+    });
+    showToast('Preferences saved', 'success');
+  });
+
+  document.getElementById('set-export-all')?.addEventListener('click', () => {
+    exportBlobDownload(new Blob([exportAllStudioData()], { type: 'application/json' }), 'zubizi-studio-backup.json');
+    showToast('Exported full JSON backup', 'success');
+  });
+
+  const clearDlg = document.getElementById('set-clear-dialog') as HTMLDialogElement;
+  document.getElementById('set-clear-btn')?.addEventListener('click', () => clearDlg.showModal());
+  clearDlg.addEventListener('close', () => {
+    if (clearDlg.returnValue === 'confirm') {
+      clearAllLocalData();
+      showToast('Local data cleared — reloading…', 'info', 1500);
+      setTimeout(() => window.location.reload(), 600);
+    }
+    clearDlg.returnValue = '';
+  });
+
+  // Live provider diagnostics
+  const provHost = document.getElementById('set-providers-list')!;
+  void fetchProviderStatus().then((st) => {
+    if (!st) {
+      provHost.innerHTML = `<div class="provider-notice">Could not load <code>/api/providers</code>. Ensure the Astro server runtime is active.</div>`;
+      return;
+    }
+    const groups = [
+      { label: 'Text / Zubizi AI', data: st.text },
+      { label: 'Image Generation', data: st.image },
+      { label: 'Video Generation', data: st.video },
+    ];
+    provHost.innerHTML = groups
+      .map(
+        (g) => `<div style="display:flex;flex-direction:column;gap:0.45rem;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong style="font-size:0.9rem;">${g.label}</strong>
+            <span class="badge ${g.data.configured ? 'badge-success' : 'badge-warning'}">${g.data.configured ? `Active: ${g.data.activeProvider}` : 'Not configured'}</span>
+          </div>
+          ${g.data.providers
+            .map(
+              (p: { name: string; configured: boolean; envVars: string[]; isLocal?: boolean; notes: string }) => `<div style="padding:0.65rem 0.85rem;border-radius:var(--radius-sm);border:1px solid var(--border-subtle);background:var(--bg-canvas);display:flex;justify-content:space-between;gap:0.75rem;flex-wrap:wrap;align-items:center;">
+                <div>
+                  <div style="font-size:0.84rem;font-weight:600;">${p.name} ${p.isLocal ? '<span class="badge badge-violet" style="font-size:0.65rem;">Free Local</span>' : ''}</div>
+                  <div class="muted" style="font-size:0.75rem;">${p.notes}</div>
+                  <div class="mono muted" style="font-size:0.7rem;margin-top:0.15rem;">Env: ${p.envVars.join(', ')}</div>
+                </div>
+                <span class="badge ${p.configured ? 'badge-success' : 'badge-neutral'}">${p.configured ? 'Configured' : 'Unset'}</span>
+              </div>`
+            )
+            .join('')}
+        </div>`
+      )
+      .join('');
+  });
+
+  syncUi();
+</script>

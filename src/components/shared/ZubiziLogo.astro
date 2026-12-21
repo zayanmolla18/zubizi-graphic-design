@@ -1,0 +1,96 @@
+---
+interface Props {
+  href?: string;
+  size?: number;
+  showWordmark?: boolean;
+  subtitle?: string;
+  surface?: 'auto' | 'dark' | 'light' | 'square';
+  class?: string;
+}
+
+const {
+  href,
+  size = 38,
+  showWordmark = true,
+  subtitle,
+  class: className = '',
+} = Astro.props;
+---
+
+{href ? (
+  <a href={href} class:list={['zb-brand', className]} aria-label="Zubizi Graphic Design home">
+    <span class="zb-circle-badge" style={`width:${size}px;height:${size}px;`}>
+      <img src="/logo/zubizi-logo-circle.png" alt="Zubizi logo" width={size} height={size} class="zb-circle-img" />
+    </span>
+    {showWordmark && (
+      <span class="zb-brand-text">
+        <span class="zb-brand-name">Zubizi</span>
+        <span class="zb-brand-sub">{subtitle || 'Graphic Design'}</span>
+      </span>
+    )}
+  </a>
+) : (
+  <span class:list={['zb-brand', className]}>
+    <span class="zb-circle-badge" style={`width:${size}px;height:${size}px;`}>
+      <img src="/logo/zubizi-logo-circle.png" alt="Zubizi logo" width={size} height={size} class="zb-circle-img" />
+    </span>
+    {showWordmark && (
+      <span class="zb-brand-text">
+        <span class="zb-brand-name">Zubizi</span>
+        <span class="zb-brand-sub">{subtitle || 'Graphic Design'}</span>
+      </span>
+    )}
+  </span>
+)}
+
+<style>
+  .zb-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
+    text-decoration: none;
+    flex-shrink: 0;
+  }
+
+  .zb-circle-badge {
+    display: inline-grid;
+    place-items: center;
+    border-radius: 50%;
+    background: #ffffff;
+    border: 1.5px solid rgba(32, 20, 57, 0.14);
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.18);
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+
+  .zb-circle-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    border-radius: 50%;
+    user-select: none;
+  }
+
+  .zb-brand-text {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.05;
+    font-family: var(--font-display);
+  }
+
+  .zb-brand-name {
+    font-weight: 800;
+    font-size: 1.12rem;
+    letter-spacing: -0.02em;
+  }
+
+  .zb-brand-sub {
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    opacity: 0.72;
+    margin-top: 2px;
+  }
+</style>

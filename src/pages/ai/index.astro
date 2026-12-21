@@ -1,0 +1,331 @@
+---
+import DashboardLayout from '../../layouts/DashboardLayout.astro';
+import Icon from '../../components/shared/Icon.astro';
+
+const modes = [
+  { id: 'brainstorm', label: 'Brainstorm', route: '/editor' },
+  { id: 'image', label: 'Image Gen', route: '/ai/image' },
+  { id: 'video', label: 'Video Gen', route: '/ai/video' },
+  { id: 'design', label: 'Design', route: '/ai/design' },
+  { id: 'presentation', label: 'Presentation', route: '/ai/presentation' },
+  { id: 'writer', label: 'Writing', route: '/ai/writer' },
+  { id: 'brand', label: 'Brand', route: '/brand' },
+  { id: 'edit', label: 'Image Edit', route: '/editor' },
+];
+
+const starterPrompts = [
+  'Create a premium Instagram advertisement for my clothing brand.',
+  'Design a professional YouTube thumbnail.',
+  'Create a cinematic product advertisement.',
+  'Make a modern business presentation.',
+  'Create a complete social media campaign.',
+];
+---
+
+<DashboardLayout title="Zubizi AI | Creative Assistant" activeNav="ai">
+  <span slot="topbar-left" style="font-weight:700;font-size:0.95rem;">Zubizi AI</span>
+  <div slot="topbar-right" id="ai-provider-pill" class="badge badge-neutral">Checking providers…</div>
+
+  <div class="ai-hub-grid">
+    <div style="display:flex;flex-direction:column;gap:1rem;min-width:0;">
+      <div id="ai-status-banner" class="provider-notice">
+        <Icon name="alert" size={18} />
+        <div>
+          <strong>Checking server AI provider status…</strong>
+          <span>API keys remain strictly server-side in <code>.env</code> and are never exposed in browser JavaScript.</span>
+        </div>
+      </div>
+
+      <!-- Mode Switcher -->
+      <div style="display:flex;gap:0.4rem;flex-wrap:wrap;" role="tablist" aria-label="Zubizi AI mode">
+        {modes.map((m, idx) => (
+          <button
+            type="button"
+            class={`chip ${idx === 0 ? 'is-active' : ''}`}
+            data-ai-mode={m.id}
+            data-mode-route={m.route}
+            aria-pressed={idx === 0 ? 'true' : 'false'}
+          >
+            {m.label}
+          </button>
+        ))}
+      </div>
+
+      <!-- Chat Thread -->
+      <section class="card ai-chat-panel" aria-label="Zubizi AI conversation">
+        <div class="ai-chat-messages" id="ai-chat-messages"></div>
+        <form id="ai-chat-form" class="ai-chat-composer">
+          <textarea
+            id="ai-prompt-input"
+            class="textarea"
+            style="min-height:68px;max-height:160px;"
+            placeholder="Describe what you want to create with Zubizi AI…"
+            required
+          ></textarea>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:0.6rem;flex-wrap:wrap;">
+            <span class="muted" style="font-size:0.76rem;" id="ai-mode-hint">Mode: Creative Brainstorming</span>
+            <div style="display:flex;gap:0.45rem;">
+              <button type="button" class="btn btn-ghost btn-sm" id="ai-clear-chat">Clear</button>
+              <button type="submit" class="btn btn-primary btn-sm" id="ai-send-btn">
+                <Icon name="send" size={15} />
+                Send to Zubizi AI
+              </button>
+            </div>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <!-- Right Rail: Workflows & Starter Prompts -->
+    <aside style="display:flex;flex-direction:column;gap:1rem;">
+      <section class="card" style="padding:1.1rem;display:flex;flex-direction:column;gap:0.65rem;">
+        <h2 style="font-size:0.98rem;">Dedicated AI Studios</h2>
+        <a href="/ai/image" class="btn btn-secondary btn-sm" style="justify-content:flex-start;"><Icon name="image" size={15} /> AI Image Studio</a>
+        <a href="/ai/video" class="btn btn-secondary btn-sm" style="justify-content:flex-start;"><Icon name="video" size={15} /> AI Video Studio</a>
+        <a href="/ai/design" class="btn btn-secondary btn-sm" style="justify-content:flex-start;"><Icon name="wand" size={15} /> AI Design Generator</a>
+        <a href="/ai/presentation" class="btn btn-secondary btn-sm" style="justify-content:flex-start;"><Icon name="slides" size={15} /> AI Presentation Builder</a>
+        <a href="/ai/writer" class="btn btn-secondary btn-sm" style="justify-content:flex-start;"><Icon name="feather" size={15} /> AI Writing Assistant</a>
+        <a href="/flow" class="btn btn-spark btn-sm" style="justify-content:flex-start;"><Icon name="film" size={15} /> Open Zubizi Flow Studio</a>
+      </section>
+
+      <section class="card" style="padding:1.1rem;display:flex;flex-direction:column;gap:0.5rem;">
+        <h2 style="font-size:0.98rem;">Try an example prompt</h2>
+        {starterPrompts.map((p) => (
+          <button type="button" class="ai-example-btn" data-example-prompt={p}>{p}</button>
+        ))}
+      </section>
+    </aside>
+  </div>
+</DashboardLayout>
+
+<style>
+  .ai-hub-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    gap: 1.25rem;
+    align-items: start;
+  }
+  .ai-chat-panel {
+    display: flex;
+    flex-direction: column;
+    min-height: 480px;
+    max-height: 68dvh;
+    overflow: hidden;
+  }
+  .ai-chat-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 1.15rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+  }
+  .ai-chat-composer {
+    padding: 0.9rem 1.1rem;
+    border-top: 1px solid var(--border-subtle);
+    background: color-mix(in oklab, var(--bg-subtle) 45%, transparent);
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+  }
+  .ai-msg {
+    max-width: 84%;
+    padding: 0.8rem 1rem;
+    border-radius: var(--radius-md);
+    font-size: 0.9rem;
+    line-height: 1.55;
+    white-space: pre-wrap;
+  }
+  .ai-msg-user {
+    align-self: flex-end;
+    background: var(--grad-brand);
+    color: #ffffff;
+  }
+  .ai-msg-assistant {
+    align-self: flex-start;
+    background: var(--bg-subtle);
+    color: var(--text-primary);
+    border: 1px solid var(--border-subtle);
+  }
+  .ai-msg-error {
+    align-self: flex-start;
+    background: color-mix(in oklab, var(--status-warning) 10%, var(--bg-surface));
+    border: 1px solid color-mix(in oklab, var(--status-warning) 40%, transparent);
+    color: var(--text-primary);
+  }
+  .ai-example-btn {
+    text-align: start;
+    padding: 0.58rem 0.72rem;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-canvas);
+    font-size: 0.82rem;
+    line-height: 1.38;
+    color: var(--text-secondary);
+    transition: border-color var(--t-fast), color var(--t-fast);
+  }
+  .ai-example-btn:hover {
+    border-color: var(--zb-violet);
+    color: var(--text-primary);
+  }
+  @media (max-width: 960px) {
+    .ai-hub-grid { grid-template-columns: 1fr; }
+  }
+</style>
+
+<script>
+  import type { AIMode, ChatMessage } from '../../types/ai';
+  import { createId } from '../../lib/editor/defaults';
+  import { getAiChat, saveAiChat } from '../../lib/storage/localStore';
+  import { fetchProviderStatus } from '../../scripts/shared/ui';
+
+  let activeMode: AIMode = 'brainstorm';
+  let history: ChatMessage[] = getAiChat();
+
+  const messagesEl = document.getElementById('ai-chat-messages')!;
+  const inputEl = document.getElementById('ai-prompt-input') as HTMLTextAreaElement;
+  const sendBtn = document.getElementById('ai-send-btn') as HTMLButtonElement;
+  const modeHint = document.getElementById('ai-mode-hint')!;
+  const statusBanner = document.getElementById('ai-status-banner')!;
+  const pill = document.getElementById('ai-provider-pill')!;
+
+  const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+  const recommendRoute = (text: string, mode: AIMode): { label: string; href: string } => {
+    const q = text.toLowerCase();
+    if (/youtube|thumbnail/.test(q)) return { label: 'Open YouTube Thumbnail Template', href: '/editor?template=tpl-yt-thumbnail' };
+    if (/instagram|clothing|apparel|fashion/.test(q)) return { label: 'Open Instagram Ad Template', href: '/editor?template=tpl-ig-clothing-drop' };
+    if (/product\s*ad|spotlight/.test(q)) return { label: 'Open Product Ad Template', href: '/editor?template=tpl-product-ad' };
+    if (/poster|event|summit/.test(q)) return { label: 'Open Poster Template', href: '/editor?template=tpl-event-poster' };
+    if (mode === 'video' || /video|film|commercial|cinematic|shot|reel/.test(q)) return { label: 'Open Zubizi Flow Studio', href: '/flow' };
+    if (mode === 'image' || /photo|render|illustration|image/.test(q)) return { label: 'Open AI Image Studio', href: '/ai/image' };
+    if (mode === 'presentation' || /slide|deck|pitch|presentation/.test(q)) return { label: 'Open Presentation Builder', href: '/ai/presentation' };
+    if (mode === 'writer' || /caption|blog|headline|copy|email/.test(q)) return { label: 'Open AI Writing Assistant', href: '/ai/writer' };
+    if (mode === 'brand') return { label: 'Open Brand Kit', href: '/brand' };
+    return { label: 'Open Graphic Editor', href: '/editor' };
+  };
+
+  const renderMessages = () => {
+    if (!history.length) {
+      messagesEl.innerHTML = `<div class="empty-state" style="margin:auto;border:0;background:transparent;">
+        <span style="display:inline-grid;place-items:center;width:62px;height:62px;border-radius:50%;background:#fff;border:1.5px solid rgba(32,20,57,0.14);box-shadow:0 6px 18px rgba(0,0,0,0.16);overflow:hidden;">
+          <img src="/logo/zubizi-logo-circle.png" width="62" height="62" alt="Zubizi logo" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" />
+        </span>
+        <h2 style="font-size:1.25rem;">Meet Zubizi AI</h2>
+        <p style="max-width:44ch;font-size:0.9rem;">Your central creative partner for campaign concepts, layout briefs, presentations, image prompts, and Zubizi Flow storyboards.</p>
+      </div>`;
+      return;
+    }
+    messagesEl.innerHTML = history
+      .map((m) => {
+        const cls = m.role === 'user' ? 'ai-msg-user' : m.isError ? 'ai-msg-error' : 'ai-msg-assistant';
+        const routeBtn = m.suggestedRoute
+          ? `<div style="margin-top:0.55rem;"><a href="${m.suggestedRoute.href}" class="btn btn-secondary btn-sm">${esc(m.suggestedRoute.label)} →</a></div>`
+          : '';
+        const meta = m.provider ? `<div class="muted" style="font-size:0.7rem;margin-top:0.35rem;">Provider: ${esc(m.provider)}</div>` : '';
+        return `<div class="ai-msg ${cls}">${esc(m.content)}${meta}${routeBtn}</div>`;
+      })
+      .join('');
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+  };
+
+  void fetchProviderStatus().then((st) => {
+    if (st?.text?.configured) {
+      pill.className = 'badge badge-success';
+      pill.textContent = `Connected · ${st.text.activeProvider}`;
+      statusBanner.classList.add('is-connected');
+      statusBanner.innerHTML = `<div><strong>Zubizi AI connected (${esc(st.text.activeProvider || '')})</strong>Responses are generated live via your server-side environment configuration.</div>`;
+    } else {
+      pill.className = 'badge badge-warning';
+      pill.textContent = 'No AI provider connected';
+      statusBanner.innerHTML = `<div><strong>No text AI provider configured yet</strong>Zubizi AI will not invent fake responses. To enable live AI chat, set <code>OLLAMA_BASE_URL</code> (free local model), <code>GEMINI_API_KEY</code>, <code>OPENAI_API_KEY</code>, or <code>ANTHROPIC_API_KEY</code> in <code>.env</code> and restart. <a href="/settings#providers" style="text-decoration:underline;font-weight:600;">View setup status →</a></div>`;
+    }
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-ai-mode]').forEach((b) => {
+    b.addEventListener('click', () => {
+      activeMode = b.dataset.aiMode as AIMode;
+      document.querySelectorAll('[data-ai-mode]').forEach((x) => {
+        x.classList.toggle('is-active', x === b);
+        x.setAttribute('aria-pressed', String(x === b));
+      });
+      modeHint.textContent = `Mode: ${b.textContent?.trim()}`;
+    });
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-example-prompt]').forEach((b) => {
+    b.addEventListener('click', () => {
+      inputEl.value = b.dataset.examplePrompt || '';
+      inputEl.focus();
+    });
+  });
+
+  document.getElementById('ai-clear-chat')?.addEventListener('click', () => {
+    history = [];
+    saveAiChat(history);
+    renderMessages();
+  });
+
+  document.getElementById('ai-chat-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const prompt = inputEl.value.trim();
+    if (!prompt) return;
+    const route = recommendRoute(prompt, activeMode);
+    history.push({ id: createId('m'), role: 'user', mode: activeMode, content: prompt, createdAt: new Date().toISOString() });
+    inputEl.value = '';
+    sendBtn.disabled = true;
+    sendBtn.textContent = 'Thinking…';
+    renderMessages();
+
+    try {
+      const res = await fetch('/api/ai/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          mode: activeMode,
+          message: prompt,
+          history: history.filter((x) => !x.isError).slice(-8).map((x) => ({ role: x.role, content: x.content })),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        history.push({
+          id: createId('m'),
+          role: 'assistant',
+          mode: activeMode,
+          content: `${data.error || 'AI provider is not configured on this server.'}\n\nRecommended workflow while unconfigured: jump straight into the matching creative tool below.`,
+          suggestedRoute: route,
+          isError: true,
+          createdAt: new Date().toISOString(),
+        });
+      } else {
+        history.push({
+          id: createId('m'),
+          role: 'assistant',
+          mode: activeMode,
+          content: data.text || '(Empty response)',
+          provider: `${data.provider} (${data.model || ''})`,
+          suggestedRoute: route,
+          createdAt: new Date().toISOString(),
+        });
+      }
+    } catch {
+      history.push({
+        id: createId('m'),
+        role: 'assistant',
+        mode: activeMode,
+        content: 'Network error reaching /api/ai/chat.',
+        isError: true,
+        suggestedRoute: route,
+        createdAt: new Date().toISOString(),
+      });
+    } finally {
+      saveAiChat(history);
+      sendBtn.disabled = false;
+      sendBtn.textContent = 'Send to Zubizi AI';
+      renderMessages();
+    }
+  });
+
+  renderMessages();
+</script>

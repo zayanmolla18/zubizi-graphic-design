@@ -1,0 +1,238 @@
+---
+import DashboardLayout from '../layouts/DashboardLayout.astro';
+import Icon from '../components/shared/Icon.astro';
+---
+
+<DashboardLayout title="Presentation Editor | Zubizi Graphic Design" activeNav="presentations">
+  <span slot="topbar-left" style="font-weight:700;font-size:0.95rem;">Presentations</span>
+  <div slot="topbar-right" style="display:flex;gap:0.45rem;">
+    <a href="/ai/presentation" class="btn btn-secondary btn-sm"><Icon name="sparkles" size={14} /> AI Deck Builder</a>
+    <button type="button" class="btn btn-spark btn-sm" id="pr-present-btn"><Icon name="play" size={14} /> Present</button>
+    <button type="button" class="btn btn-primary btn-sm" id="pr-pdf-btn"><Icon name="download" size={14} /> Export PDF</button>
+  </div>
+
+  <div class="pres-shell">
+    <aside class="card pres-thumbs" aria-label="Slide thumbnails">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong style="font-size:0.82rem;">Slides</strong>
+        <button type="button" class="btn btn-secondary btn-sm" id="pr-add-slide">+ Slide</button>
+      </div>
+      <div id="pr-thumbs-list" style="display:flex;flex-direction:column;gap:0.55rem;"></div>
+    </aside>
+
+    <section style="display:flex;flex-direction:column;gap:0.85rem;min-width:0;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:0.75rem;flex-wrap:wrap;">
+        <input type="text" id="pr-title" class="input input-sm" style="max-width:300px;font-weight:700;" aria-label="Presentation title" />
+        <div style="display:flex;gap:0.35rem;flex-wrap:wrap;">
+          <button type="button" class="btn btn-secondary btn-sm" id="pr-open-full-editor">Open in Full Editor</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="pr-dup-slide">Duplicate</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="pr-up-slide">↑</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="pr-down-slide">↓</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="pr-del-slide" style="color:var(--status-danger);">Delete</button>
+        </div>
+      </div>
+
+      <div class="card" style="padding:1rem;background:var(--bg-subtle);display:grid;place-items:center;">
+        <div id="pr-stage-svg" style="width:100%;max-width:860px;aspect-ratio:16/9;background:#fff;border-radius:10px;overflow:hidden;box-shadow:var(--shadow-md);"></div>
+      </div>
+
+      <div class="card" style="padding:1rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0.8rem;">
+        <div class="field">
+          <label class="field-label" for="pr-slide-heading">Slide Heading</label>
+          <input type="text" id="pr-slide-heading" class="input input-sm" />
+        </div>
+        <div class="field">
+          <label class="field-label" for="pr-theme-sel">Slide Theme</label>
+          <select id="pr-theme-sel" class="select input-sm">
+            <option value="midnight">Zubizi Midnight (Dark)</option>
+            <option value="clean">Clean Studio (Light)</option>
+            <option value="violet">Electric Violet</option>
+            <option value="warm">Warm Paper</option>
+          </select>
+        </div>
+        <div class="field" style="grid-column:1/-1;">
+          <label class="field-label" for="pr-slide-body">Slide Body / Bullet Points</label>
+          <textarea id="pr-slide-body" class="textarea" style="min-height:80px;"></textarea>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Fullscreen Present Overlay -->
+  <div id="pr-present-overlay" class="pres-overlay" hidden>
+    <div id="pr-present-slide" class="pres-present-frame"></div>
+    <div class="pres-hud">
+      <button type="button" class="btn btn-secondary btn-sm" id="pr-prev">← Prev</button>
+      <span class="mono" id="pr-counter" style="color:#fff;font-size:0.84rem;">1 / 1</span>
+      <button type="button" class="btn btn-secondary btn-sm" id="pr-next">Next →</button>
+      <button type="button" class="btn btn-spark btn-sm" id="pr-exit-present">Exit (Esc)</button>
+    </div>
+  </div>
+</DashboardLayout>
+
+<style>
+  .pres-shell { display: grid; grid-template-columns: 224px minmax(0, 1fr); gap: 1.15rem; align-items: start; }
+  .pres-thumbs { padding: 0.85rem; display: flex; flex-direction: column; gap: 0.7rem; max-height: 76dvh; overflow-y: auto; }
+  .pres-thumb-btn { padding: 0.35rem; border-radius: 8px; border: 2px solid transparent; background: var(--bg-subtle); display: flex; flex-direction: column; gap: 0.25rem; text-align: start; }
+  .pres-thumb-btn.is-active { border-color: var(--zb-violet); }
+  .pres-thumb-btn :global(svg) { width: 100%; height: auto; border-radius: 5px; }
+  .pres-overlay { position: fixed; inset: 0; z-index: 9999; background: #07050d; display: grid; place-items: center; padding: 2rem; }
+  .pres-overlay[hidden] { display: none; }
+  .pres-present-frame { width: min(94vw, 1380px); aspect-ratio: 16/9; border-radius: 12px; overflow: hidden; box-shadow: 0 32px 90px rgba(0,0,0,0.7); }
+  .pres-present-frame :global(svg) { width: 100%; height: 100%; }
+  .pres-hud { position: fixed; inset-block-end: 1.5rem; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 0.65rem; background: rgba(20,15,36,0.9); padding: 0.55rem 0.9rem; border-radius: 999px; border: 1px solid rgba(255,255,255,0.2); }
+  @media (max-width: 860px) { .pres-shell { grid-template-columns: 1fr; } .pres-thumbs { max-height: 220px; } }
+</style>
+
+<script>
+  import type { TextElement } from '../types/design';
+  import { createEmptyPage, createId, createProject, createTextElement, renderPageToSvgString } from '../lib/editor/defaults';
+  import { DESIGN_TEMPLATES } from '../lib/templates';
+  import { getProject, listProjects, saveProject } from '../lib/storage/localStore';
+  import { exportProjectPdf } from '../lib/export/canvasExporter';
+  import { showToast } from '../scripts/shared/ui';
+
+  const idParam = new URLSearchParams(window.location.search).get('id');
+  let deck =
+    (idParam && getProject(idParam)) ||
+    listProjects().find((p) => p.kind === 'presentation') ||
+    createProject({
+      title: 'Zubizi Studio Keynote',
+      kind: 'presentation',
+      width: 1280,
+      height: 720,
+      pages: DESIGN_TEMPLATES[4].pages,
+    });
+  saveProject(deck);
+
+  let idx = 0;
+  const page = () => deck.pages[idx] || deck.pages[0];
+
+  const getEditableTexts = () => page().elements.filter((e): e is TextElement => e.type === 'text');
+
+  const render = () => {
+    (document.getElementById('pr-title') as HTMLInputElement).value = deck.title;
+    document.getElementById('pr-stage-svg')!.innerHTML = renderPageToSvgString(page(), deck.width, deck.height).replace('<svg ', '<svg style="width:100%;height:100%;" ');
+    const list = document.getElementById('pr-thumbs-list')!;
+    list.innerHTML = deck.pages
+      .map((p, i) => `<button type="button" class="pres-thumb-btn ${i === idx ? 'is-active' : ''}" data-sl-idx="${i}">${renderPageToSvgString(p, deck.width, deck.height)}<span style="font-size:0.72rem;font-weight:600;" class="truncate">${i + 1}. ${p.name.replace(/</g, '&lt;')}</span></button>`)
+      .join('');
+    list.querySelectorAll<HTMLButtonElement>('[data-sl-idx]').forEach((b) =>
+      b.addEventListener('click', () => { idx = Number(b.dataset.slIdx); render(); })
+    );
+
+    const texts = getEditableTexts();
+    const headingEl = texts.reduce<TextElement | null>((best, t) => (!best || t.fontSize > best.fontSize ? t : best), null);
+    const bodyEl = texts.find((t) => t !== headingEl && t.fontSize >= 20) || null;
+    (document.getElementById('pr-slide-heading') as HTMLInputElement).value = headingEl?.text || '';
+    (document.getElementById('pr-slide-body') as HTMLTextAreaElement).value = bodyEl?.text || '';
+
+    const presentOverlay = document.getElementById('pr-present-overlay')!;
+    if (!presentOverlay.hidden) {
+      document.getElementById('pr-present-slide')!.innerHTML = renderPageToSvgString(page(), deck.width, deck.height);
+      document.getElementById('pr-counter')!.textContent = `${idx + 1} / ${deck.pages.length}`;
+    }
+  };
+
+  document.getElementById('pr-title')?.addEventListener('input', (e) => { deck.title = (e.target as HTMLInputElement).value; saveProject(deck); });
+  document.getElementById('pr-open-full-editor')?.addEventListener('click', () => { saveProject(deck); window.location.href = `/editor/${deck.id}`; });
+
+  document.getElementById('pr-slide-heading')?.addEventListener('input', (e) => {
+    const texts = getEditableTexts();
+    let h = texts.reduce<TextElement | null>((best, t) => (!best || t.fontSize > best.fontSize ? t : best), null);
+    if (!h) { h = createTextElement({ x: 84, y: 120, width: 1110, height: 120, fontSize: 64, color: '#1F1338' }); page().elements.push(h); }
+    h.text = (e.target as HTMLInputElement).value;
+    page().name = h.text.slice(0, 24) || `Slide ${idx + 1}`;
+    saveProject(deck);
+    render();
+  });
+
+  document.getElementById('pr-slide-body')?.addEventListener('input', (e) => {
+    const texts = getEditableTexts();
+    const h = texts.reduce<TextElement | null>((best, t) => (!best || t.fontSize > best.fontSize ? t : best), null);
+    let b = texts.find((t) => t !== h && t.fontSize >= 20);
+    if (!b) { b = createTextElement({ x: 84, y: 290, width: 1080, height: 280, fontSize: 28, fontWeight: 400, color: '#334155' }); page().elements.push(b); }
+    b.text = (e.target as HTMLTextAreaElement).value;
+    saveProject(deck);
+    render();
+  });
+
+  document.getElementById('pr-theme-sel')?.addEventListener('change', (e) => {
+    const val = (e.target as HTMLSelectElement).value;
+    const map: Record<string, { bg: string; fg: string }> = {
+      midnight: { bg: '#1F1338', fg: '#FFFFFF' },
+      clean: { bg: '#FFFFFF', fg: '#1F1338' },
+      violet: { bg: '#5B21B6', fg: '#FFFFFF' },
+      warm: { bg: '#FFF7F2', fg: '#1F1338' },
+    };
+    const t = map[val] || map.clean;
+    page().background = { mode: 'solid', color: t.bg, gradient: null, pattern: 'none' };
+    getEditableTexts().forEach((el) => { el.color = t.fg; });
+    saveProject(deck);
+    render();
+  });
+
+  document.getElementById('pr-add-slide')?.addEventListener('click', () => {
+    const pg = createEmptyPage(`Slide ${deck.pages.length + 1}`, '#FFFFFF');
+    pg.elements.push(
+      createTextElement({ x: 84, y: 120, width: 1110, height: 110, text: 'New Slide Title', fontSize: 58, color: '#1F1338' }),
+      createTextElement({ x: 84, y: 270, width: 1060, height: 260, text: '• Key point one\n• Key point two\n• Key point three', fontSize: 28, fontWeight: 400, lineHeight: 1.65, color: '#334155' })
+    );
+    deck.pages.push(pg);
+    idx = deck.pages.length - 1;
+    saveProject(deck);
+    render();
+  });
+
+  document.getElementById('pr-dup-slide')?.addEventListener('click', () => {
+    const copy = { ...structuredClone(page()), id: createId('sl'), name: `${page().name} Copy` };
+    deck.pages.splice(idx + 1, 0, copy);
+    idx++;
+    saveProject(deck);
+    render();
+  });
+  document.getElementById('pr-up-slide')?.addEventListener('click', () => {
+    if (idx === 0) return;
+    [deck.pages[idx - 1], deck.pages[idx]] = [deck.pages[idx], deck.pages[idx - 1]];
+    idx--;
+    saveProject(deck);
+    render();
+  });
+  document.getElementById('pr-down-slide')?.addEventListener('click', () => {
+    if (idx >= deck.pages.length - 1) return;
+    [deck.pages[idx + 1], deck.pages[idx]] = [deck.pages[idx], deck.pages[idx + 1]];
+    idx++;
+    saveProject(deck);
+    render();
+  });
+  document.getElementById('pr-del-slide')?.addEventListener('click', () => {
+    if (deck.pages.length <= 1) return;
+    deck.pages.splice(idx, 1);
+    idx = Math.max(0, idx - 1);
+    saveProject(deck);
+    render();
+  });
+
+  document.getElementById('pr-pdf-btn')?.addEventListener('click', async () => {
+    showToast('Building multi-page PDF…', 'info', 2000);
+    await exportProjectPdf(deck, 1.5);
+    showToast('Exported presentation PDF', 'success');
+  });
+
+  const overlay = document.getElementById('pr-present-overlay')!;
+  const openPresent = () => { overlay.hidden = false; render(); };
+  const closePresent = () => { overlay.hidden = true; };
+  document.getElementById('pr-present-btn')?.addEventListener('click', openPresent);
+  document.getElementById('pr-exit-present')?.addEventListener('click', closePresent);
+  document.getElementById('pr-prev')?.addEventListener('click', () => { idx = Math.max(0, idx - 1); render(); });
+  document.getElementById('pr-next')?.addEventListener('click', () => { idx = Math.min(deck.pages.length - 1, idx + 1); render(); });
+  window.addEventListener('keydown', (e) => {
+    if (overlay.hidden) return;
+    if (e.key === 'Escape') closePresent();
+    if (e.key === 'ArrowRight' || e.key === ' ') { idx = Math.min(deck.pages.length - 1, idx + 1); render(); }
+    if (e.key === 'ArrowLeft') { idx = Math.max(0, idx - 1); render(); }
+  });
+
+  if (new URLSearchParams(window.location.search).get('present') === '1') openPresent();
+  render();
+</script>

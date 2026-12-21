@@ -1,0 +1,186 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ZubiziLogo from '../components/shared/ZubiziLogo.astro';
+import { hasEmailProvider } from '../lib/auth/serverAuth';
+
+if (Astro.locals.user) {
+  return Astro.redirect('/home', 302);
+}
+const otpEnabled = hasEmailProvider();
+---
+
+<BaseLayout title="Sign Up | Zubizi Graphic Design" description="Create your Zubizi Graphic Design account to unlock the graphic editor, AI suite, and Zubizi Flow.">
+  <main id="main-content" class="za-shell">
+    <!-- Left Brand Showcase (#201439 + #222222 + #ed6126) -->
+    <section class="za-aside" aria-hidden="true">
+      <div class="za-aside-glow"></div>
+      <ZubiziLogo href="/" size={54} subtitle="Graphic Design" />
+      <div class="za-aside-body">
+        <span class="za-chip">Create Your Studio Account</span>
+        <h2>Design anything.<br /><span style="color:#ed6126;">Build everything.</span></h2>
+        <p>{otpEnabled
+          ? 'Create your account once—then every time you sign in, we’ll send a quick 6-digit verification code to protect your workspace.'
+          : 'Create your account once to unlock your private Zubizi creative studio, editor, AI tools, and Flow workspace.'}</p>
+        <ul class="za-points">
+          <li>✓ Password protected with salted scrypt hashing</li>
+          <li>✓ {otpEnabled ? 'Email verification code required on every sign-in' : 'Optional email 2FA turns on once SMTP/Resend is added'}</li>
+          <li>✓ Full access to graphic editor, AI &amp; Flow studio</li>
+        </ul>
+      </div>
+      <a href="/" class="za-back-link">← Back to Homepage</a>
+    </section>
+
+    <!-- Right Auth Surface (#f0f0f0) -->
+    <section class="za-panel">
+      <form id="signup-form" class="za-card za-form">
+        <div class="za-card-brand">
+          <ZubiziLogo href="/" size={48} showWordmark={false} />
+        </div>
+
+        <div style="text-align:center;">
+          <h1>Sign Up</h1>
+          <p class="za-sub">Create your free Zubizi Graphic Design account.</p>
+        </div>
+
+        <div id="signup-error" class="za-alert za-alert-error" hidden></div>
+
+        <div class="field">
+          <label class="za-label" for="su-name">Full Name</label>
+          <input type="text" id="su-name" class="za-input" autocomplete="name" required placeholder="Alex Rivera" />
+        </div>
+
+        <div class="field">
+          <label class="za-label" for="su-email">Email Address</label>
+          <input type="email" id="su-email" class="za-input" autocomplete="email" inputmode="email" required placeholder="you@example.com" />
+        </div>
+
+        <div class="field">
+          <label class="za-label" for="su-pass">Password (min 8 characters)</label>
+          <div class="za-pass-wrap">
+            <input type="password" id="su-pass" class="za-input" autocomplete="new-password" required minlength="8" placeholder="Create a strong password" />
+            <button type="button" class="za-eye-btn" id="su-toggle-pass" aria-label="Show password">Show</button>
+          </div>
+          <div class="za-strength" id="su-strength" aria-live="polite"></div>
+        </div>
+
+        <div class="field">
+          <label class="za-label" for="su-confirm">Confirm Password</label>
+          <input type="password" id="su-confirm" class="za-input" autocomplete="new-password" required minlength="8" placeholder="Re-enter your password" />
+        </div>
+
+        <button type="submit" class="za-submit" id="su-submit-btn">Create Account</button>
+
+        <p class="za-footer-text">
+          Already have an account? <a href="/login">Sign In</a>
+        </p>
+      </form>
+    </section>
+  </main>
+</BaseLayout>
+
+<script>
+  const passIn = document.getElementById('su-pass') as HTMLInputElement;
+  const confirmIn = document.getElementById('su-confirm') as HTMLInputElement;
+  const errEl = document.getElementById('signup-error')!;
+  const strEl = document.getElementById('su-strength')!;
+  const btn = document.getElementById('su-submit-btn') as HTMLButtonElement;
+
+  document.getElementById('su-toggle-pass')?.addEventListener('click', (e) => {
+    const t = e.currentTarget as HTMLButtonElement;
+    const show = passIn.type === 'password';
+    passIn.type = show ? 'text' : 'password';
+    confirmIn.type = show ? 'text' : 'password';
+    t.textContent = show ? 'Hide' : 'Show';
+  });
+
+  passIn.addEventListener('input', () => {
+    const v = passIn.value;
+    if (!v) { strEl.textContent = ''; return; }
+    let score = 0;
+    if (v.length >= 8) score++;
+    if (/[A-Z]/.test(v)) score++;
+    if (/\d/.test(v)) score++;
+    if (/[^A-Za-z0-9]/.test(v)) score++;
+    const labels = ['Too weak', 'Fair', 'Good', 'Strong'];
+    const colors = ['#b91c1c', '#d97706', '#201439', '#047857'];
+    strEl.textContent = `Password strength: ${labels[Math.max(0, score - 1)]}`;
+    strEl.style.color = colors[Math.max(0, score - 1)];
+  });
+
+  document.getElementById('signup-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    errEl.hidden = true;
+    const name = (document.getElementById('su-name') as HTMLInputElement).value.trim();
+    const email = (document.getElementById('su-email') as HTMLInputElement).value.trim();
+    const password = passIn.value;
+    if (password !== confirmIn.value) {
+      errEl.hidden = false;
+      errEl.textContent = 'Passwords do not match.';
+      return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = 'Creating account…';
+    try {
+      const res = await fetch('/api/auth/signup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, email, password }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        errEl.hidden = false;
+        errEl.textContent = data.error || 'Could not create account.';
+        return;
+      }
+      window.location.href = `/login?registered=1&email=${encodeURIComponent(email)}`;
+    } catch {
+      errEl.hidden = false;
+      errEl.textContent = 'Network error. Please try again.';
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Create Account';
+    }
+  });
+</script>
+
+<style>
+  .za-shell { display: grid; grid-template-columns: 1fr 1fr; min-height: 100dvh; font-family: 'Raleway', sans-serif; }
+  .za-aside {
+    position: relative; overflow: hidden; padding: clamp(2.5rem, 6vw, 4.5rem);
+    background: linear-gradient(155deg, #201439 0%, #222222 100%);
+    color: #f0f0f0; display: flex; flex-direction: column; justify-content: space-between; gap: 2rem;
+  }
+  .za-aside-glow { position: absolute; width: 420px; height: 420px; border-radius: 50%; background: rgba(237,97,38,0.22); filter: blur(90px); right: -100px; bottom: -100px; pointer-events: none; }
+  .za-aside-body { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 1.15rem; max-width: 44ch; }
+  .za-aside-body h2 { font-size: clamp(2.2rem, 3.8vw, 3.2rem); font-weight: 900; line-height: 1.08; color: #fff; }
+  .za-aside-body p { color: #d5d2de; font-size: 1rem; line-height: 1.65; }
+  .za-points { display: flex; flex-direction: column; gap: 0.55rem; font-size: 0.92rem; color: #f0f0f0; font-weight: 500; }
+  .za-chip { align-self: flex-start; padding: 0.3rem 0.85rem; border-radius: 999px; background: rgba(237,97,38,0.18); border: 1px solid rgba(237,97,38,0.45); color: #ff8c59; font-size: 0.74rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
+  .za-back-link { position: relative; z-index: 1; color: #d5d2de; font-weight: 600; font-size: 0.9rem; align-self: flex-start; }
+  .za-back-link:hover { color: #ed6126; }
+
+  .za-panel { background: #f0f0f0; display: grid; place-items: center; padding: 2rem; color: #222222; }
+  .za-card { width: min(440px, 100%); background: #ffffff; border: 1px solid #d9d6e0; border-radius: 20px; padding: clamp(1.8rem, 4vw, 2.5rem); box-shadow: 0 20px 52px rgba(32,20,57,0.12); display: flex; flex-direction: column; gap: 0.95rem; }
+  .za-card-brand { display: flex; justify-content: center; }
+  .za-form h1 { font-size: 1.75rem; font-weight: 800; color: #201439; }
+  .za-sub { font-size: 0.9rem; color: #555061; margin-top: 0.25rem; }
+  .za-label { font-size: 0.82rem; font-weight: 700; color: #201439; }
+  .za-input { width: 100%; height: 45px; padding: 0 0.95rem; border-radius: 10px; border: 1.5px solid #d4d1dc; background: #f7f7f9; color: #222222; font-size: 0.94rem; font-weight: 500; }
+  .za-input:focus { outline: none; border-color: #ed6126; background: #ffffff; box-shadow: 0 0 0 3px rgba(237,97,38,0.18); }
+  .za-pass-wrap { position: relative; }
+  .za-pass-wrap .za-input { padding-inline-end: 4rem; }
+  .za-eye-btn { position: absolute; inset-inline-end: 0.75rem; top: 50%; transform: translateY(-50%); font-size: 0.78rem; font-weight: 700; color: #201439; }
+  .za-strength { font-size: 0.76rem; font-weight: 700; min-height: 16px; }
+  .za-submit { height: 48px; border-radius: 12px; background: #ed6126; color: #ffffff; font-weight: 800; font-size: 0.96rem; box-shadow: 0 10px 24px rgba(237,97,38,0.3); margin-top: 0.2rem; }
+  .za-submit:hover:not(:disabled) { background: #d54f15; }
+  .za-footer-text { text-align: center; font-size: 0.88rem; color: #555061; }
+  .za-footer-text a { color: #ed6126; font-weight: 700; }
+  .za-alert { padding: 0.78rem 0.95rem; border-radius: 10px; font-size: 0.84rem; line-height: 1.45; font-weight: 500; }
+  .za-alert-error { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; }
+
+  @media (max-width: 860px) {
+    .za-shell { grid-template-columns: 1fr; }
+    .za-aside { display: none; }
+  }
+</style>

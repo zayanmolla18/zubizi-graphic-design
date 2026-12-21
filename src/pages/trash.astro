@@ -1,0 +1,77 @@
+---
+import DashboardLayout from '../layouts/DashboardLayout.astro';
+---
+
+<DashboardLayout title="Trash | Zubizi Graphic Design" activeNav="trash">
+  <span slot="topbar-left" style="font-weight:700;font-size:0.95rem;">Trash</span>
+
+  <section style="display:flex;align-items:flex-end;justify-content:space-between;gap:1rem;flex-wrap:wrap;">
+    <div>
+      <h1 style="font-size:clamp(1.5rem,2.6vw,2rem);">Trash</h1>
+      <p class="secondary" style="font-size:0.92rem;">Restore accidentally removed designs or permanently clear them from local storage.</p>
+    </div>
+    <button type="button" class="btn btn-danger btn-sm" id="trash-empty-btn">Empty Trash</button>
+  </section>
+
+  <section id="trash-host" class="cards-grid"></section>
+
+  <dialog id="trash-confirm-dialog" class="zb-dialog" aria-labelledby="trash-dlg-title">
+    <div class="zb-dialog-head"><h1 id="trash-dlg-title">Empty Trash permanently?</h1></div>
+    <div class="zb-dialog-body"><p class="secondary">All items in Trash will be permanently deleted from this browser.</p></div>
+    <div class="zb-dialog-foot">
+      <form method="dialog" style="display:flex;gap:0.5rem;">
+        <button value="cancel" class="btn btn-secondary" autofocus>Cancel</button>
+        <button value="confirm" class="btn btn-danger">Delete Forever</button>
+      </form>
+    </div>
+  </dialog>
+</DashboardLayout>
+
+<script>
+  import { renderPageToSvgString } from '../lib/editor/defaults';
+  import { deleteProjectPermanently, emptyTrash, listProjects, setProjectTrashed } from '../lib/storage/localStore';
+  import { showToast } from '../scripts/shared/ui';
+
+  const host = document.getElementById('trash-host')!;
+  const dlg = document.getElementById('trash-confirm-dialog') as HTMLDialogElement;
+
+  const render = () => {
+    const items = listProjects(true).filter((p) => p.trashed);
+    const btn = document.getElementById('trash-empty-btn') as HTMLButtonElement;
+    btn.disabled = items.length === 0;
+    if (!items.length) {
+      host.innerHTML = `<div class="empty-state" style="grid-column:1/-1;"><p>Trash is empty. Nothing to restore.</p></div>`;
+      return;
+    }
+    host.innerHTML = items
+      .map((p) => {
+        const thumb = p.pages?.[0] ? renderPageToSvgString(p.pages[0], p.width, p.height).replace('<svg ', '<svg class="zb-mini-svg" ') : '';
+        return `<article class="project-card">
+          <div class="card-thumb" style="opacity:0.75;">${thumb}</div>
+          <div class="card-meta">
+            <div class="card-title">${p.title.replace(/</g, '&lt;')}</div>
+            <div class="card-sub">${p.width}×${p.height} · ${p.kind}</div>
+            <div style="display:flex;gap:0.4rem;margin-top:0.5rem;">
+              <button type="button" class="btn btn-secondary btn-sm" data-restore="${p.id}">Restore</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-del="${p.id}" style="color:var(--status-danger);">Delete</button>
+            </div>
+          </div>
+        </article>`;
+      })
+      .join('');
+    host.querySelectorAll<HTMLButtonElement>('[data-restore]').forEach((b) =>
+      b.addEventListener('click', () => { setProjectTrashed(b.dataset.restore!, false); showToast('Restored project', 'success'); render(); })
+    );
+    host.querySelectorAll<HTMLButtonElement>('[data-del]').forEach((b) =>
+      b.addEventListener('click', () => { deleteProjectPermanently(b.dataset.del!); showToast('Deleted permanently', 'info'); render(); })
+    );
+  };
+
+  document.getElementById('trash-empty-btn')?.addEventListener('click', () => dlg.showModal());
+  dlg.addEventListener('close', () => {
+    if (dlg.returnValue === 'confirm') { emptyTrash(); showToast('Trash emptied', 'info'); render(); }
+    dlg.returnValue = '';
+  });
+
+  render();
+</script>

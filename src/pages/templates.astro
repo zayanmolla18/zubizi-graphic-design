@@ -1,0 +1,215 @@
+---
+import DashboardLayout from '../layouts/DashboardLayout.astro';
+import Icon from '../components/shared/Icon.astro';
+import { DESIGN_TEMPLATES } from '../lib/templates';
+import { TEMPLATE_CATEGORIES } from '../lib/editor/catalog';
+import { renderPageToSvgString } from '../lib/editor/defaults';
+---
+
+<DashboardLayout title="Template Library | Zubizi Graphic Design" activeNav="templates">
+  <span slot="topbar-left" style="font-weight:700;font-size:0.95rem;">Template Library</span>
+
+  <section style="display:flex;flex-direction:column;gap:0.9rem;">
+    <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:1rem;flex-wrap:wrap;">
+      <div>
+        <h1 style="font-size:clamp(1.5rem,2.6vw,2rem);">Original Zubizi Templates</h1>
+        <p class="secondary" style="font-size:0.92rem;margin-top:0.2rem;">Search, save favorites, preview details, and open any design straight inside the live editor.</p>
+      </div>
+      <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
+        <div style="position:relative;min-width:240px;">
+          <input type="search" id="tpl-search" class="input input-sm" placeholder="Search templates…" aria-label="Search templates" />
+        </div>
+        <button type="button" class="chip" id="tpl-fav-filter" aria-pressed="false">
+          <Icon name="heart" size={14} /> Favorites
+        </button>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:0.45rem;overflow-x:auto;padding-bottom:0.25rem;" role="group" aria-label="Filter templates by category">
+      {TEMPLATE_CATEGORIES.map((cat, idx) => (
+        <button type="button" class="chip" data-tpl-cat={cat} aria-pressed={idx === 0 ? 'true' : 'false'}>{cat}</button>
+      ))}
+    </div>
+  </section>
+
+  <section id="tpl-recent-section" hidden>
+    <div class="section-head"><h2>Recently viewed</h2></div>
+    <div class="cards-grid" id="tpl-recent-grid"></div>
+  </section>
+
+  <section>
+    <div class="cards-grid-wide" id="tpl-grid">
+      {DESIGN_TEMPLATES.map((t) => (
+        <article
+          class="template-card"
+          data-tpl-card={t.id}
+          data-category={t.category}
+          data-haystack={`${t.title} ${t.description} ${t.category} ${t.tags.join(' ')}`.toLowerCase()}
+        >
+          <div class="card-thumb">
+            <div set:html={renderPageToSvgString(t.pages[0], t.width, t.height).replace('<svg ', '<svg class="zb-mini-svg" ')} />
+            <div class="card-thumb-overlay">
+              <button type="button" class="btn btn-secondary btn-sm" data-preview-tpl={t.id}>Preview</button>
+              <a href={`/editor?template=${t.id}`} class="btn btn-spark btn-sm">Use template</a>
+            </div>
+          </div>
+          <div class="card-meta">
+            <div class="card-meta-row">
+              <h2 class="card-title" style="font-size:0.94rem;">{t.title}</h2>
+              <button type="button" class="btn btn-ghost btn-icon btn-sm" data-fav-btn={t.id} aria-label={`Save ${t.title} to favorites`} aria-pressed="false" style="width:28px;height:28px;min-height:28px;">
+                <Icon name="heart" size={15} />
+              </button>
+            </div>
+            <div class="card-sub">{t.formatLabel} · {t.category}</div>
+          </div>
+        </article>
+      ))}
+    </div>
+    <div id="tpl-empty" class="empty-state" hidden style="margin-top:1rem;">
+      <p>No templates match that filter. Try switching back to <strong>All</strong> categories.</p>
+    </div>
+  </section>
+
+  <dialog id="tpl-detail-dialog" class="zb-dialog zb-dialog-wide" closedby="any" aria-labelledby="tpl-dlg-title">
+    <div class="zb-dialog-head">
+      <h1 id="tpl-dlg-title">Template Details</h1>
+      <button type="button" class="btn btn-ghost btn-icon" id="tpl-dlg-close" aria-label="Close"><Icon name="x" size={18} /></button>
+    </div>
+    <div class="zb-dialog-body" id="tpl-dlg-body"></div>
+    <div class="zb-dialog-foot">
+      <button type="button" class="btn btn-secondary" id="tpl-dlg-fav">Save Favorite</button>
+      <a href="/editor" class="btn btn-primary" id="tpl-dlg-use">Use This Template</a>
+    </div>
+  </dialog>
+</DashboardLayout>
+
+<script>
+  import { DESIGN_TEMPLATES } from '../lib/templates';
+  import { renderPageToSvgString } from '../lib/editor/defaults';
+  import {
+    getFavoriteTemplates,
+    getRecentTemplates,
+    recordRecentTemplate,
+    toggleFavoriteTemplate,
+  } from '../lib/storage/localStore';
+  import { showToast } from '../scripts/shared/ui';
+
+  let activeCat = 'All';
+  let favOnly = false;
+  let query = '';
+  let activeModalId = '';
+
+  const dlg = document.getElementById('tpl-detail-dialog') as HTMLDialogElement;
+  const dlgTitle = document.getElementById('tpl-dlg-title')!;
+  const dlgBody = document.getElementById('tpl-dlg-body')!;
+  const dlgUse = document.getElementById('tpl-dlg-use') as HTMLAnchorElement;
+  const dlgFav = document.getElementById('tpl-dlg-fav')!;
+
+  const syncFavs = () => {
+    const favs = new Set(getFavoriteTemplates());
+    document.querySelectorAll<HTMLButtonElement>('[data-fav-btn]').forEach((btn) => {
+      const on = favs.has(btn.dataset.favBtn!);
+      btn.setAttribute('aria-pressed', String(on));
+      btn.style.color = on ? '#ed6126' : '';
+      const svg = btn.querySelector('svg');
+      if (svg) svg.setAttribute('fill', on ? '#ed6126' : 'none');
+    });
+  };
+
+  const renderRecent = () => {
+    const ids = getRecentTemplates();
+    const sec = document.getElementById('tpl-recent-section')!;
+    const grid = document.getElementById('tpl-recent-grid')!;
+    const matched = ids.map((id) => DESIGN_TEMPLATES.find((t) => t.id === id)).filter(Boolean);
+    if (!matched.length) { sec.hidden = true; return; }
+    sec.hidden = false;
+    grid.innerHTML = matched
+      .slice(0, 4)
+      .map((t) => `<a href="/editor?template=${t!.id}" class="template-card"><div class="card-thumb">${renderPageToSvgString(t!.pages[0], t!.width, t!.height).replace('<svg ', '<svg class="zb-mini-svg" ')}</div><div class="card-meta"><div class="card-title">${t!.title}</div><div class="card-sub">${t!.formatLabel}</div></div></a>`)
+      .join('');
+  };
+
+  const applyFilter = () => {
+    const favs = new Set(getFavoriteTemplates());
+    let visible = 0;
+    document.querySelectorAll<HTMLElement>('[data-tpl-card]').forEach((card) => {
+      const id = card.dataset.tplCard!;
+      const cat = card.dataset.category || '';
+      const hay = card.dataset.haystack || '';
+      const matchCat = activeCat === 'All' || cat === activeCat || (activeCat === 'Social Media' && ['Instagram', 'YouTube', 'Social Media'].includes(cat));
+      const matchFav = !favOnly || favs.has(id);
+      const matchQ = !query || hay.includes(query);
+      const show = matchCat && matchFav && matchQ;
+      card.hidden = !show;
+      if (show) visible++;
+    });
+    document.getElementById('tpl-empty')!.hidden = visible > 0;
+  };
+
+  document.querySelectorAll<HTMLButtonElement>('[data-tpl-cat]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activeCat = btn.dataset.tplCat || 'All';
+      document.querySelectorAll('[data-tpl-cat]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+      applyFilter();
+    });
+  });
+
+  document.getElementById('tpl-fav-filter')?.addEventListener('click', (e) => {
+    favOnly = !favOnly;
+    (e.currentTarget as HTMLButtonElement).setAttribute('aria-pressed', String(favOnly));
+    applyFilter();
+  });
+
+  document.getElementById('tpl-search')?.addEventListener('input', (e) => {
+    query = (e.target as HTMLInputElement).value.trim().toLowerCase();
+    applyFilter();
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-fav-btn]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.favBtn!;
+      const favs = toggleFavoriteTemplate(id);
+      syncFavs();
+      applyFilter();
+      showToast(favs.includes(id) ? 'Saved to favorites' : 'Removed from favorites', 'info', 1800);
+    });
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-preview-tpl]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const t = DESIGN_TEMPLATES.find((x) => x.id === btn.dataset.previewTpl);
+      if (!t) return;
+      activeModalId = t.id;
+      recordRecentTemplate(t.id);
+      renderRecent();
+      dlgTitle.textContent = t.title;
+      dlgUse.href = `/editor?template=${t.id}`;
+      const isFav = getFavoriteTemplates().includes(t.id);
+      dlgFav.textContent = isFav ? 'Remove Favorite' : 'Save Favorite';
+      dlgBody.innerHTML = `
+        <div style="display:grid;place-items:center;padding:1.25rem;border-radius:var(--radius-md);background:var(--bg-subtle);max-height:420px;overflow:hidden;">
+          ${renderPageToSvgString(t.pages[0], t.width, t.height).replace('<svg ', '<svg style="max-height:360px;width:auto;max-width:100%;border-radius:8px;box-shadow:var(--shadow-md);" ')}
+        </div>
+        <p class="secondary" style="font-size:0.92rem;">${t.description}</p>
+        <div style="display:flex;gap:0.45rem;flex-wrap:wrap;">
+          <span class="badge badge-violet">${t.category}</span>
+          <span class="badge badge-neutral mono">${t.width} × ${t.height} px</span>
+          <span class="badge badge-neutral">${t.pages.length} page(s)</span>
+        </div>
+      `;
+      dlg.showModal();
+    });
+  });
+
+  document.getElementById('tpl-dlg-close')?.addEventListener('click', () => dlg.close());
+  dlgFav.addEventListener('click', () => {
+    if (!activeModalId) return;
+    const favs = toggleFavoriteTemplate(activeModalId);
+    dlgFav.textContent = favs.includes(activeModalId) ? 'Remove Favorite' : 'Save Favorite';
+    syncFavs();
+    applyFilter();
+  });
+
+  syncFavs();
+  renderRecent();
+</script>

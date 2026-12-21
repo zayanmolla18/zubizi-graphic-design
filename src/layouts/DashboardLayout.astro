@@ -1,0 +1,299 @@
+---
+import BaseLayout from './BaseLayout.astro';
+import ZubiziLogo from '../components/shared/ZubiziLogo.astro';
+import Icon from '../components/shared/Icon.astro';
+import '../styles/dashboard.css';
+import { FORMAT_PRESETS } from '../lib/editor/catalog';
+
+interface Props {
+  title: string;
+  description?: string;
+  activeNav:
+    | 'home'
+    | 'projects'
+    | 'templates'
+    | 'brand'
+    | 'ai'
+    | 'flow'
+    | 'ai-image'
+    | 'ai-video'
+    | 'presentations'
+    | 'documents'
+    | 'uploads'
+    | 'trash'
+    | 'settings';
+}
+
+const { title, description, activeNav } = Astro.props;
+
+const groups = [
+  {
+    label: 'Workspace',
+    items: [
+      { id: 'home', label: 'Home', href: '/home', icon: 'home' },
+      { id: 'projects', label: 'Projects', href: '/projects', icon: 'folder' },
+      { id: 'templates', label: 'Templates', href: '/templates', icon: 'grid' },
+      { id: 'brand', label: 'Brand Kit', href: '/brand', icon: 'palette' },
+    ],
+  },
+  {
+    label: 'AI Creative Suite',
+    items: [
+      { id: 'ai', label: 'Zubizi AI', href: '/ai', icon: 'sparkles' },
+      { id: 'flow', label: 'Zubizi Flow', href: '/flow', icon: 'film' },
+      { id: 'ai-image', label: 'AI Image Generator', href: '/ai/image', icon: 'image' },
+      { id: 'ai-video', label: 'AI Video Generator', href: '/ai/video', icon: 'video' },
+    ],
+  },
+  {
+    label: 'Studios & Library',
+    items: [
+      { id: 'presentations', label: 'Presentations', href: '/presentations', icon: 'slides' },
+      { id: 'documents', label: 'Documents', href: '/documents', icon: 'doc' },
+      { id: 'uploads', label: 'Uploads', href: '/uploads', icon: 'upload' },
+      { id: 'trash', label: 'Trash', href: '/trash', icon: 'trash' },
+      { id: 'settings', label: 'Settings', href: '/settings', icon: 'settings' },
+    ],
+  },
+];
+---
+
+<BaseLayout title={title} description={description}>
+  <div class="app-shell" id="app-shell" data-sidebar-open="false">
+    <aside class="app-sidebar" aria-label="Primary workspace navigation">
+      <div class="app-sidebar-brand">
+        <ZubiziLogo href="/home" size={32} />
+        <button type="button" class="btn btn-ghost btn-icon app-mobile-toggle" id="sidebar-close-btn" aria-label="Close navigation menu">
+          <Icon name="x" size={18} />
+        </button>
+      </div>
+
+      <div class="app-sidebar-cta">
+        <button type="button" class="btn btn-primary" id="global-create-btn">
+          <Icon name="plus" size={17} />
+          Create a design
+        </button>
+      </div>
+
+      <nav class="app-nav">
+        {groups.map((group) => (
+          <div class="app-nav-group">
+            <span class="app-nav-label">{group.label}</span>
+            {group.items.map((item) => (
+              <a
+                href={item.href}
+                class="app-nav-link"
+                aria-current={activeNav === item.id ? 'page' : undefined}
+              >
+                <Icon name={item.icon} size={18} />
+                <span>{item.label}</span>
+              </a>
+            ))}
+          </div>
+        ))}
+      </nav>
+
+      <div class="app-sidebar-foot">
+        {Astro.locals.user && (
+          <div style="display:flex;align-items:center;gap:0.55rem;padding:0.42rem 0.55rem;border-radius:var(--radius-sm);background:var(--bg-subtle);">
+            <span style="width:28px;height:28px;border-radius:50%;background:#ed6126;color:#fff;font-weight:800;font-size:0.78rem;display:grid;place-items:center;flex-shrink:0;">
+              {Astro.locals.user.name.slice(0, 1).toUpperCase()}
+            </span>
+            <div style="min-width:0;flex:1;">
+              <div class="truncate" style="font-size:0.78rem;font-weight:700;">{Astro.locals.user.name}</div>
+              <div class="truncate muted" style="font-size:0.68rem;">{Astro.locals.user.email}</div>
+            </div>
+          </div>
+        )}
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:0.4rem;">
+          <button type="button" class="btn btn-ghost btn-sm" id="dash-logout-btn" style="flex:1;justify-content:flex-start;">Sign Out</button>
+          <button type="button" class="btn btn-ghost btn-icon btn-sm" id="dash-theme-toggle" aria-label="Toggle light or dark appearance">
+            <Icon name="moon" size={16} />
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <div class="app-sidebar-backdrop" id="sidebar-backdrop"></div>
+
+    <div class="app-main">
+      <header class="app-topbar">
+        <div class="app-topbar-left">
+          <button type="button" class="btn btn-ghost btn-icon app-mobile-toggle" id="sidebar-open-btn" aria-label="Open navigation menu" aria-expanded="false">
+            <Icon name="menu" size={20} />
+          </button>
+          <slot name="topbar-left" />
+        </div>
+        <div class="app-topbar-right">
+          <slot name="topbar-right" />
+          <a href="/editor" class="btn btn-secondary btn-sm">
+            <Icon name="layout" size={15} />
+            Open Editor
+          </a>
+        </div>
+      </header>
+
+      <main class="app-content" id="main-content">
+        <slot />
+      </main>
+    </div>
+  </div>
+
+  <!-- Global Create Design Modal -->
+  <dialog id="create-design-dialog" class="zb-dialog zb-dialog-wide" closedby="any" aria-labelledby="create-design-title">
+    <div class="zb-dialog-head">
+      <h1 id="create-design-title">Create a new design</h1>
+      <button type="button" class="btn btn-ghost btn-icon" id="create-dialog-close" aria-label="Close dialog">
+        <Icon name="x" size={18} />
+      </button>
+    </div>
+    <div class="zb-dialog-body">
+      <div class="create-custom-bar">
+        <div class="field" style="flex:2;min-width:160px;">
+          <label class="field-label" for="new-design-title">Title</label>
+          <input id="new-design-title" class="input input-sm" type="text" placeholder="Untitled Design" />
+        </div>
+        <div class="field" style="width:94px;">
+          <label class="field-label" for="new-design-w">Width (px)</label>
+          <input id="new-design-w" class="input input-sm mono" type="number" min="100" max="6000" value="1080" />
+        </div>
+        <div class="field" style="width:94px;">
+          <label class="field-label" for="new-design-h">Height (px)</label>
+          <input id="new-design-h" class="input input-sm mono" type="number" min="100" max="6000" value="1080" />
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" id="create-custom-go" style="align-self:flex-end;height:34px;">
+          Create
+        </button>
+      </div>
+
+      <p class="ed-panel-label" style="margin-top:0.2rem;">Popular Formats</p>
+      <div class="create-preset-grid">
+        {FORMAT_PRESETS.filter((p) => p.id !== 'custom').map((preset) => (
+          <button
+            type="button"
+            class="create-preset-item"
+            data-preset-id={preset.id}
+            data-w={preset.width}
+            data-h={preset.height}
+            data-label={preset.label}
+            data-kind={preset.kind}
+            data-category={preset.category}
+          >
+            <strong>{preset.label}</strong>
+            <span>{preset.width} × {preset.height} px</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  </dialog>
+</BaseLayout>
+
+<style>
+  .create-custom-bar {
+    display: flex;
+    align-items: flex-end;
+    gap: 0.65rem;
+    flex-wrap: wrap;
+    padding: 0.85rem;
+    border-radius: var(--radius-md);
+    background: var(--bg-subtle);
+  }
+
+  .create-preset-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
+    gap: 0.55rem;
+    max-height: 360px;
+    overflow-y: auto;
+    padding-inline-end: 0.25rem;
+  }
+
+  .create-preset-item {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.2rem;
+    padding: 0.72rem 0.8rem;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-surface);
+    text-align: start;
+    transition: border-color var(--t-fast), background-color var(--t-fast);
+  }
+
+  .create-preset-item:hover {
+    border-color: var(--zb-violet);
+    background: color-mix(in oklab, var(--zb-violet) 8%, var(--bg-surface));
+  }
+
+  .create-preset-item strong {
+    font-size: 0.84rem;
+    line-height: 1.25;
+  }
+
+  .create-preset-item span {
+    font-size: 0.72rem;
+    font-family: var(--font-mono);
+    color: var(--text-muted);
+  }
+</style>
+
+<script>
+  import { createProject } from '../lib/editor/defaults';
+  import { saveProject } from '../lib/storage/localStore';
+  import { initDialogFallbacks, initThemeToggle } from '../scripts/shared/ui';
+
+  initDialogFallbacks();
+  initThemeToggle(document.getElementById('dash-theme-toggle'));
+
+  document.getElementById('dash-logout-btn')?.addEventListener('click', async () => {
+    await fetch('/api/auth/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' } });
+    window.location.href = '/';
+  });
+
+  const shell = document.getElementById('app-shell');
+  const openBtn = document.getElementById('sidebar-open-btn');
+  const closeBtn = document.getElementById('sidebar-close-btn');
+  const backdrop = document.getElementById('sidebar-backdrop');
+
+  const setSidebar = (open: boolean) => {
+    shell?.setAttribute('data-sidebar-open', String(open));
+    openBtn?.setAttribute('aria-expanded', String(open));
+  };
+
+  openBtn?.addEventListener('click', () => setSidebar(true));
+  closeBtn?.addEventListener('click', () => setSidebar(false));
+  backdrop?.addEventListener('click', () => setSidebar(false));
+
+  const createDlg = document.getElementById('create-design-dialog') as HTMLDialogElement | null;
+  document.getElementById('global-create-btn')?.addEventListener('click', () => createDlg?.showModal());
+  document.getElementById('create-dialog-close')?.addEventListener('click', () => createDlg?.close());
+
+  window.addEventListener('zb:open-create-dialog', () => createDlg?.showModal());
+
+  document.getElementById('create-custom-go')?.addEventListener('click', () => {
+    const title = (document.getElementById('new-design-title') as HTMLInputElement)?.value.trim() || 'Untitled Design';
+    const w = Math.max(100, Math.min(6000, Number((document.getElementById('new-design-w') as HTMLInputElement)?.value) || 1080));
+    const h = Math.max(100, Math.min(6000, Number((document.getElementById('new-design-h') as HTMLInputElement)?.value) || 1080));
+    const prj = createProject({ title, width: w, height: h, kind: 'design', category: 'Custom' });
+    saveProject(prj);
+    window.location.href = `/editor/${prj.id}`;
+  });
+
+  createDlg?.querySelectorAll<HTMLButtonElement>('[data-preset-id]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const label = btn.dataset.label || 'Untitled Design';
+      const w = Number(btn.dataset.w) || 1080;
+      const h = Number(btn.dataset.h) || 1080;
+      const kind = (btn.dataset.kind as 'design' | 'presentation' | 'document') || 'design';
+      const category = btn.dataset.category || 'Social Media';
+      if (kind === 'document') {
+        window.location.href = '/documents?new=1';
+        return;
+      }
+      const prj = createProject({ title: `Untitled ${label}`, width: w, height: h, kind, category });
+      saveProject(prj);
+      window.location.href = kind === 'presentation' ? `/presentations?id=${prj.id}` : `/editor/${prj.id}`;
+    });
+  });
+</script>

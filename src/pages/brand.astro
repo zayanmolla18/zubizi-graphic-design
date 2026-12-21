@@ -1,0 +1,169 @@
+---
+import DashboardLayout from '../layouts/DashboardLayout.astro';
+import Icon from '../components/shared/Icon.astro';
+---
+
+<DashboardLayout title="Brand Kit | Zubizi Graphic Design" activeNav="brand">
+  <span slot="topbar-left" style="font-weight:700;font-size:0.95rem;">Brand Kit</span>
+
+  <section style="display:flex;align-items:flex-end;justify-content:space-between;gap:1rem;flex-wrap:wrap;">
+    <div>
+      <h1 style="font-size:clamp(1.5rem,2.6vw,2rem);">Brand Identity Kit</h1>
+      <p class="secondary" style="font-size:0.92rem;">Keep your logos, colors, fonts, and voice synced straight into the graphic design editor.</p>
+    </div>
+    <button type="button" class="btn btn-primary btn-sm" id="bk-save-btn">Save Brand Kit</button>
+  </section>
+
+  <section class="card" style="padding:1.4rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1rem;">
+    <div class="field">
+      <label class="field-label" for="bk-name">Brand Name</label>
+      <input type="text" id="bk-name" class="input" />
+    </div>
+    <div class="field">
+      <label class="field-label" for="bk-tagline">Tagline</label>
+      <input type="text" id="bk-tagline" class="input" />
+    </div>
+    <div class="field" style="grid-column:1/-1;">
+      <label class="field-label" for="bk-voice">Brand Voice &amp; Guidelines</label>
+      <textarea id="bk-voice" class="textarea" style="min-height:72px;"></textarea>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-head">
+      <h2>Official Brand Logos</h2>
+      <button type="button" class="btn btn-secondary btn-sm" id="bk-logo-upload-btn"><Icon name="upload" size={14} /> Add Custom Logo</button>
+      <input type="file" id="bk-logo-file" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden />
+    </div>
+    <div class="cards-grid" id="bk-logos-grid"></div>
+  </section>
+
+  <section>
+    <div class="section-head">
+      <h2>Color Palette</h2>
+      <button type="button" class="btn btn-secondary btn-sm" id="bk-add-color"><Icon name="plus" size={14} /> Add Color</button>
+    </div>
+    <div id="bk-colors-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:0.85rem;"></div>
+  </section>
+
+  <section>
+    <div class="section-head"><h2>Typography System</h2></div>
+    <div id="bk-fonts-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:0.9rem;"></div>
+  </section>
+</DashboardLayout>
+
+<script>
+  import { FONT_OPTIONS } from '../lib/editor/catalog';
+  import { createId } from '../lib/editor/defaults';
+  import { getBrandKit, sanitizeSvgText, saveBrandKit } from '../lib/storage/localStore';
+  import { showToast } from '../scripts/shared/ui';
+
+  let kit = getBrandKit();
+  const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+
+  const nameIn = document.getElementById('bk-name') as HTMLInputElement;
+  const tagIn = document.getElementById('bk-tagline') as HTMLInputElement;
+  const voiceIn = document.getElementById('bk-voice') as HTMLTextAreaElement;
+
+  const render = () => {
+    nameIn.value = kit.name;
+    tagIn.value = kit.tagline;
+    voiceIn.value = kit.voice;
+
+    document.getElementById('bk-logos-grid')!.innerHTML = kit.logos
+      .map(
+        (l) => `<div class="card" style="overflow:hidden;">
+          <div style="height:140px;display:grid;place-items:center;padding:1.25rem;background:${l.surface === 'dark' ? '#140f24' : '#f7f6fc'};">
+            <img src="${esc(l.src)}" alt="${esc(l.name)}" style="max-height:90px;width:auto;object-fit:contain;" />
+          </div>
+          <div style="padding:0.8rem 0.95rem;display:flex;align-items:center;justify-content:space-between;gap:0.5rem;">
+            <span style="font-size:0.84rem;font-weight:600;" class="truncate">${esc(l.name)}</span>
+            ${l.id.startsWith('logo-') ? '<span class="badge badge-violet">Official</span>' : `<button type="button" class="btn btn-ghost btn-sm" data-rm-logo="${l.id}">Remove</button>`}
+          </div>
+        </div>`
+      )
+      .join('');
+    document.querySelectorAll<HTMLButtonElement>('[data-rm-logo]').forEach((b) =>
+      b.addEventListener('click', () => {
+        kit.logos = kit.logos.filter((x) => x.id !== b.dataset.rmLogo);
+        saveBrandKit(kit);
+        render();
+      })
+    );
+
+    document.getElementById('bk-colors-grid')!.innerHTML = kit.colors
+      .map(
+        (c, idx) => `<div class="card" style="overflow:hidden;">
+          <div style="height:76px;background:${esc(c.hex)};"></div>
+          <div style="padding:0.65rem 0.75rem;display:flex;flex-direction:column;gap:0.35rem;">
+            <input type="text" class="input input-sm" value="${esc(c.name)}" data-cname="${idx}" aria-label="Color name" />
+            <div style="display:flex;gap:0.35rem;align-items:center;">
+              <input type="color" value="${c.hex.startsWith('#') ? c.hex : '#7C3AED'}" data-chex="${idx}" style="width:32px;height:30px;border:1px solid var(--border-subtle);border-radius:6px;padding:1px;" />
+              <button type="button" class="btn btn-secondary btn-sm mono" style="flex:1;font-size:0.74rem;" data-copy-hex="${esc(c.hex)}">${esc(c.hex)}</button>
+            </div>
+          </div>
+        </div>`
+      )
+      .join('');
+    document.querySelectorAll<HTMLInputElement>('[data-cname]').forEach((inp) =>
+      inp.addEventListener('change', () => { kit.colors[Number(inp.dataset.cname)].name = inp.value; })
+    );
+    document.querySelectorAll<HTMLInputElement>('[data-chex]').forEach((inp) =>
+      inp.addEventListener('input', () => { kit.colors[Number(inp.dataset.chex)].hex = inp.value.toUpperCase(); render(); })
+    );
+    document.querySelectorAll<HTMLButtonElement>('[data-copy-hex]').forEach((btn) =>
+      btn.addEventListener('click', async () => {
+        await navigator.clipboard.writeText(btn.dataset.copyHex!);
+        showToast(`Copied ${btn.dataset.copyHex}`, 'success', 1600);
+      })
+    );
+
+    document.getElementById('bk-fonts-grid')!.innerHTML = kit.fonts
+      .map(
+        (f, idx) => `<div class="card" style="padding:1rem;display:flex;flex-direction:column;gap:0.55rem;">
+          <span class="badge badge-neutral" style="align-self:flex-start;">${esc(f.role)}</span>
+          <div style="font-family:'${esc(f.family)}',sans-serif;font-weight:${f.weight};font-size:1.35rem;">Aa Bb Cc 123</div>
+          <select class="select input-sm" data-ffam="${idx}">
+            ${FONT_OPTIONS.map((fo) => `<option value="${esc(fo.label)}" ${fo.label === f.family ? 'selected' : ''}>${esc(fo.label)}</option>`).join('')}
+          </select>
+        </div>`
+      )
+      .join('');
+    document.querySelectorAll<HTMLSelectElement>('[data-ffam]').forEach((sel) =>
+      sel.addEventListener('change', () => { kit.fonts[Number(sel.dataset.ffam)].family = sel.value; render(); })
+    );
+  };
+
+  document.getElementById('bk-add-color')?.addEventListener('click', () => {
+    kit.colors.push({ id: createId('col'), name: 'Accent Color', hex: '#4F46E5' });
+    render();
+  });
+
+  document.getElementById('bk-save-btn')?.addEventListener('click', () => {
+    kit.name = nameIn.value.trim() || 'Zubizi Graphic Design';
+    kit.tagline = tagIn.value.trim();
+    kit.voice = voiceIn.value.trim();
+    saveBrandKit(kit);
+    showToast('Brand Kit saved & synced to editor', 'success');
+  });
+
+  const fileIn = document.getElementById('bk-logo-file') as HTMLInputElement;
+  document.getElementById('bk-logo-upload-btn')?.addEventListener('click', () => fileIn.click());
+  fileIn.addEventListener('change', async () => {
+    const f = fileIn.files?.[0];
+    if (!f) return;
+    let src = '';
+    if (f.type === 'image/svg+xml') {
+      src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(sanitizeSvgText(await f.text()))}`;
+    } else {
+      src = await new Promise<string>((res) => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.readAsDataURL(f); });
+    }
+    kit.logos.push({ id: createId('lg'), name: f.name.replace(/\.[^.]+$/, ''), src, surface: 'any' });
+    saveBrandKit(kit);
+    showToast('Added custom logo', 'success');
+    render();
+    fileIn.value = '';
+  });
+
+  render();
+</script>

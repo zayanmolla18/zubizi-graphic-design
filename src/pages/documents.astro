@@ -1,0 +1,175 @@
+---
+import DashboardLayout from '../layouts/DashboardLayout.astro';
+import Icon from '../components/shared/Icon.astro';
+---
+
+<DashboardLayout title="Document Editor | Zubizi Graphic Design" activeNav="documents">
+  <span slot="topbar-left" style="font-weight:700;font-size:0.95rem;">Documents</span>
+  <div slot="topbar-right" style="display:flex;gap:0.45rem;">
+    <button type="button" class="btn btn-secondary btn-sm" id="doc-md-btn">Export Markdown</button>
+    <button type="button" class="btn btn-primary btn-sm" id="doc-pdf-btn"><Icon name="download" size={14} /> Export PDF / Print</button>
+  </div>
+
+  <div class="doc-toolbar card">
+    <input type="text" id="doc-title" class="input input-sm" style="max-width:260px;font-weight:700;" aria-label="Document title" />
+    <div style="display:flex;gap:0.3rem;flex-wrap:wrap;">
+      <button type="button" class="btn btn-secondary btn-sm" data-add-block="h1">H1</button>
+      <button type="button" class="btn btn-secondary btn-sm" data-add-block="h2">H2</button>
+      <button type="button" class="btn btn-secondary btn-sm" data-add-block="paragraph">Paragraph</button>
+      <button type="button" class="btn btn-secondary btn-sm" data-add-block="bullet">• List</button>
+      <button type="button" class="btn btn-secondary btn-sm" data-add-block="callout">Callout</button>
+      <button type="button" class="btn btn-secondary btn-sm" id="doc-add-img-btn">+ Image</button>
+      <input type="file" id="doc-img-file" accept="image/*" hidden />
+      <button type="button" class="btn btn-ghost btn-sm" data-add-block="divider">Page Break</button>
+    </div>
+  </div>
+
+  <div class="doc-paper-wrap">
+    <article class="doc-paper" id="doc-blocks-host"></article>
+  </div>
+</DashboardLayout>
+
+<style>
+  .doc-toolbar { padding: 0.7rem 0.95rem; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
+  .doc-paper-wrap { display: flex; justify-content: center; padding-block: 0.5rem 2rem; }
+  .doc-paper {
+    width: min(820px, 100%); min-height: 920px; background: #ffffff; color: #161026;
+    border-radius: 12px; border: 1px solid var(--border-subtle);
+    box-shadow: var(--shadow-md); padding: clamp(1.8rem, 5vw, 3.6rem);
+    display: flex; flex-direction: column; gap: 0.9rem;
+  }
+  .doc-block-row { position: relative; display: flex; align-items: flex-start; gap: 0.5rem; }
+  .doc-block-row:hover .doc-block-actions, .doc-block-row:focus-within .doc-block-actions { opacity: 1; }
+  .doc-block-actions { opacity: 0; display: flex; gap: 0.2rem; flex-shrink: 0; transition: opacity 150ms ease; }
+  .doc-editable { flex: 1; outline: none; border-radius: 4px; padding: 0.2rem 0.35rem; line-height: 1.55; }
+  .doc-editable:focus { background: #f5f3ff; }
+  .doc-h1 { font-family: var(--font-display); font-size: 2.15rem; font-weight: 800; line-height: 1.15; }
+  .doc-h2 { font-family: var(--font-display); font-size: 1.45rem; font-weight: 700; margin-top: 0.5rem; }
+  .doc-bullet { padding-inline-start: 1.4rem; position: relative; }
+  .doc-bullet::before { content: "•"; position: absolute; left: 0.5rem; color: #7c3aed; font-weight: 800; }
+  .doc-callout { background: #f5f3ff; border-inline-start: 4px solid #7c3aed; padding: 0.85rem 1rem; border-radius: 6px; }
+  .doc-divider { border: 0; border-top: 2px dashed #cbd5e1; margin-block: 1.2rem; width: 100%; }
+  @media print {
+    .app-sidebar, .app-topbar, .doc-toolbar, .doc-block-actions { display: none !important; }
+    .app-shell { display: block !important; }
+    .doc-paper { box-shadow: none; border: 0; width: 100%; }
+  }
+</style>
+
+<script>
+  import type { DocumentBlock } from '../types/design';
+  import { createId, createProject } from '../lib/editor/defaults';
+  import { getProject, listProjects, saveProject } from '../lib/storage/localStore';
+  import { exportBlobDownload, safeFileName } from '../lib/export/canvasExporter';
+  import { showToast } from '../scripts/shared/ui';
+
+  const params = new URLSearchParams(window.location.search);
+  let doc =
+    (params.get('id') && getProject(params.get('id')!)) ||
+    (!params.has('new') && listProjects().find((p) => p.kind === 'document')) ||
+    createProject({ title: 'Creative Brief Document', kind: 'document', width: 1240, height: 1754 });
+
+  if (!doc.docBlocks?.length) {
+    doc.docBlocks = [
+      { id: createId('blk'), kind: 'h1', text: 'Campaign Creative Brief' },
+      { id: createId('blk'), kind: 'paragraph', text: 'Summarize the campaign objective, target audience, key visual tone, and deliverable sizes here. Click any line to edit directly.' },
+      { id: createId('blk'), kind: 'h2', text: 'Key Deliverables' },
+      { id: createId('blk'), kind: 'bullet', text: 'Instagram Post & Story launch sequence (1080×1080, 1080×1920)' },
+      { id: createId('blk'), kind: 'bullet', text: 'YouTube campaign thumbnail (1280×720)' },
+      { id: createId('blk'), kind: 'callout', text: 'Tip: Export this document as a printable PDF or clean Markdown anytime.' },
+    ];
+    saveProject(doc);
+  }
+
+  const host = document.getElementById('doc-blocks-host')!;
+  const titleIn = document.getElementById('doc-title') as HTMLInputElement;
+  titleIn.value = doc.title;
+
+  const render = () => {
+    host.innerHTML = '';
+    for (const blk of doc.docBlocks || []) {
+      const row = document.createElement('div');
+      row.className = 'doc-block-row';
+      if (blk.kind === 'divider') {
+        const hr = document.createElement('hr');
+        hr.className = 'doc-divider';
+        row.appendChild(hr);
+      } else if (blk.kind === 'image' && blk.imageSrc) {
+        const img = document.createElement('img');
+        img.src = blk.imageSrc;
+        img.alt = blk.caption || 'Document image';
+        img.style.maxWidth = '100%';
+        img.style.borderRadius = '8px';
+        row.appendChild(img);
+      } else {
+        const ed = document.createElement('div');
+        ed.contentEditable = 'true';
+        ed.className = `doc-editable doc-${blk.kind}`;
+        ed.textContent = blk.text;
+        ed.addEventListener('input', () => { blk.text = ed.innerText; saveProject(doc); });
+        row.appendChild(ed);
+      }
+      const acts = document.createElement('div');
+      acts.className = 'doc-block-actions';
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'btn btn-ghost btn-sm';
+      del.textContent = '×';
+      del.setAttribute('aria-label', 'Delete block');
+      del.addEventListener('click', () => {
+        doc.docBlocks = (doc.docBlocks || []).filter((x) => x.id !== blk.id);
+        saveProject(doc);
+        render();
+      });
+      acts.appendChild(del);
+      row.appendChild(acts);
+      host.appendChild(row);
+    }
+  };
+
+  titleIn.addEventListener('input', () => { doc.title = titleIn.value.trim() || 'Untitled Document'; saveProject(doc); });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-add-block]').forEach((b) =>
+    b.addEventListener('click', () => {
+      const kind = b.dataset.addBlock as DocumentBlock['kind'];
+      doc.docBlocks = doc.docBlocks || [];
+      doc.docBlocks.push({
+        id: createId('blk'),
+        kind,
+        text: kind === 'h1' ? 'Section Heading' : kind === 'h2' ? 'Subheading' : kind === 'bullet' ? 'List item' : kind === 'callout' ? 'Important note…' : kind === 'divider' ? '' : 'Start writing…',
+      });
+      saveProject(doc);
+      render();
+    })
+  );
+
+  const imgIn = document.getElementById('doc-img-file') as HTMLInputElement;
+  document.getElementById('doc-add-img-btn')?.addEventListener('click', () => imgIn.click());
+  imgIn.addEventListener('change', () => {
+    const f = imgIn.files?.[0];
+    if (!f) return;
+    const r = new FileReader();
+    r.onload = () => {
+      doc.docBlocks = doc.docBlocks || [];
+      doc.docBlocks.push({ id: createId('blk'), kind: 'image', text: '', imageSrc: String(r.result || ''), caption: f.name });
+      saveProject(doc);
+      render();
+    };
+    r.readAsDataURL(f);
+    imgIn.value = '';
+  });
+
+  document.getElementById('doc-md-btn')?.addEventListener('click', () => {
+    const md = (doc.docBlocks || [])
+      .map((b) => (b.kind === 'h1' ? `# ${b.text}` : b.kind === 'h2' ? `## ${b.text}` : b.kind === 'bullet' ? `- ${b.text}` : b.kind === 'callout' ? `> ${b.text}` : b.kind === 'divider' ? '---' : b.text))
+      .join('\n\n');
+    exportBlobDownload(new Blob([md], { type: 'text/markdown' }), safeFileName(doc.title, 'md'));
+    showToast('Exported Markdown', 'success');
+  });
+
+  document.getElementById('doc-pdf-btn')?.addEventListener('click', () => {
+    window.print();
+  });
+
+  render();
+</script>

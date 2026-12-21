@@ -1,0 +1,93 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ZubiziLogo from '../components/shared/ZubiziLogo.astro';
+import Icon from '../components/shared/Icon.astro';
+---
+
+<BaseLayout title="Pricing | Zubizi Graphic Design" description="Free-first creative studio with transparent bring-your-own AI compute pricing.">
+  <header class="pr-nav">
+    <div class="container" style="height:68px;display:flex;align-items:center;justify-content:space-between;gap:1rem;">
+      <ZubiziLogo href="/" size={32} />
+      <div style="display:flex;gap:0.6rem;">
+        <a href="/home" class="btn btn-ghost btn-sm">Dashboard</a>
+        <a href="/editor" class="btn btn-primary btn-sm">Start Designing</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="container" style="padding-block:3.8rem 4.5rem;">
+    <div style="text-align:center;max-width:680px;margin-inline:auto;display:flex;flex-direction:column;gap:0.75rem;margin-bottom:3rem;">
+      <span class="badge badge-violet" style="align-self:center;">Free-First Philosophy</span>
+      <h1 style="font-size:clamp(2rem,4vw,3rem);">Full creative power, without artificial paywalls.</h1>
+      <p class="secondary" style="font-size:1.02rem;">No locked resize buttons. No forced subscriptions for basic PNG/PDF downloads. Use the entire browser studio free forever—and plug in local or cloud AI only when you want it.</p>
+    </div>
+
+    <div class="pr-grid">
+      <article class="card pr-card pr-featured">
+        <span class="badge badge-success" style="align-self:flex-start;">Included Free</span>
+        <h2>Local Creative Studio</h2>
+        <div class="pr-price"><strong>$0</strong><span>/ forever</span></div>
+        <p class="secondary" style="font-size:0.9rem;">Everything you need for day-to-day graphic design, presentations, documents, branding, and storyboarding.</p>
+        <ul class="pr-list">
+          <li><Icon name="check" size={16} /> Full vector &amp; canvas graphic editor</li>
+          <li><Icon name="check" size={16} /> Unlimited local projects &amp; multi-page docs</li>
+          <li><Icon name="check" size={16} /> Resize, crop, shadows, gradients, layers &amp; groups</li>
+          <li><Icon name="check" size={16} /> Real PNG, JPEG, SVG, multi-page PDF &amp; JSON exports</li>
+          <li><Icon name="check" size={16} /> Presentation editor with fullscreen Present Mode</li>
+          <li><Icon name="check" size={16} /> Brand Kit, custom font uploads &amp; Asset Library</li>
+          <li><Icon name="check" size={16} /> Zubizi Flow storyboard &amp; timeline planner</li>
+        </ul>
+        <a href="/home" class="btn btn-primary" style="margin-top:auto;">Open Free Studio</a>
+      </article>
+
+      <article class="card pr-card">
+        <span class="badge badge-violet" style="align-self:flex-start;">Self-Hosted / Local AI</span>
+        <h2>BYO Local Models</h2>
+        <div class="pr-price"><strong>$0</strong><span>API fees (your hardware)</span></div>
+        <p class="secondary" style="font-size:0.9rem;">Connect open-source local runtimes directly through server-side environment variables.</p>
+        <ul class="pr-list">
+          <li><Icon name="check" size={16} /> Ollama text &amp; creative assistant (<code>OLLAMA_BASE_URL</code>)</li>
+          <li><Icon name="check" size={16} /> Local SD WebUI / ComfyUI bridge (<code>LOCAL_SD_URL</code>)</li>
+          <li><Icon name="check" size={16} /> Zero third-party token or per-image fees</li>
+          <li><Icon name="check" size={16} /> Prompts stay inside your own network</li>
+        </ul>
+        <a href="/settings#providers" class="btn btn-secondary" style="margin-top:auto;">Configure Providers</a>
+      </article>
+
+      <article class="card pr-card">
+        <span class="badge badge-orange" style="align-self:flex-start;">Optional Cloud AI</span>
+        <h2>Connected Cloud APIs</h2>
+        <div class="pr-price"><strong>Pay-as-you-go</strong><span>via provider</span></div>
+        <p class="secondary" style="font-size:0.9rem;">Prefer frontier cloud image or video models? Supply your own API keys securely in server <code>.env</code>.</p>
+        <ul class="pr-list">
+          <li><Icon name="check" size={16} /> Gemini, OpenAI &amp; Anthropic text adapters</li>
+          <li><Icon name="check" size={16} /> Hugging Face, OpenAI, Stability &amp; Replicate images</li>
+          <li><Icon name="check" size={16} /> Runway, Luma &amp; Replicate video adapters</li>
+          <li><Icon name="check" size={16} /> Keys stay server-side; billed directly by your provider</li>
+        </ul>
+        <a href="/ai" class="btn btn-secondary" style="margin-top:auto;">Explore AI Suite</a>
+      </article>
+    </div>
+
+    <div class="provider-notice" style="margin-top:2rem;max-width:860px;margin-inline:auto;">
+      <Icon name="alert" size={18} />
+      <div>
+        <strong>Honest AI Compute Disclosure</strong>
+        Zubizi does not claim unlimited free cloud AI image or video generation. Cloud compute, APIs, and storage may carry provider charges. Without an API key or local runtime connected, the studio remains 100% usable for graphic design, decks, documents, and storyboard planning.
+      </div>
+    </div>
+  </main>
+</BaseLayout>
+
+<style>
+  .pr-nav { border-bottom: 1px solid var(--border-subtle); background: var(--bg-surface); }
+  .pr-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 1.25rem; }
+  .pr-card { padding: 1.75rem; display: flex; flex-direction: column; gap: 1rem; }
+  .pr-featured { border-color: var(--zb-violet); box-shadow: var(--shadow-md); }
+  .pr-price { display: flex; align-items: baseline; gap: 0.45rem; }
+  .pr-price strong { font-size: 2.1rem; font-family: var(--font-display); }
+  .pr-price span { color: var(--text-muted); font-size: 0.88rem; }
+  .pr-list { display: flex; flex-direction: column; gap: 0.55rem; font-size: 0.88rem; color: var(--text-secondary); }
+  .pr-list li { display: flex; align-items: flex-start; gap: 0.5rem; }
+  .pr-list svg { color: var(--status-success); flex-shrink: 0; margin-top: 2px; }
+</style>

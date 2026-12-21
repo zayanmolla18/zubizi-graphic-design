@@ -1,0 +1,534 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ZubiziLogo from '../components/shared/ZubiziLogo.astro';
+import Icon from '../components/shared/Icon.astro';
+---
+
+<BaseLayout title="Zubizi Flow | Cinematic AI Filmmaking Studio" description="Dark cinematic scene-based storytelling, storyboard, and AI video/image workflow studio." forceDark={true}>
+  <div class="flow-app">
+    <!-- Top Bar -->
+    <header class="flow-topbar">
+      <div style="display:flex;align-items:center;gap:0.75rem;min-width:0;">
+        <a href="/home" class="btn btn-ghost btn-icon btn-sm" style="color:#d6d0ec;" aria-label="Back to dashboard">
+          <Icon name="arrowLeft" size={18} />
+        </a>
+        <ZubiziLogo href="/home" size={28} surface="dark" subtitle="FLOW" />
+        <span class="flow-divider" aria-hidden="true"></span>
+        <input type="text" id="flow-title" class="flow-title-input" aria-label="Flow project title" value="Autumn Campaign Film" />
+      </div>
+
+      <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">
+        <span id="flow-provider-badge" class="badge badge-warning">Checking providers…</span>
+        <button type="button" class="btn btn-ghost btn-sm" style="color:#e5e0f8;" id="flow-view-toggle">Storyboard Grid</button>
+        <button type="button" class="btn btn-secondary btn-sm" style="background:rgba(255,255,255,0.08);color:#fff;border-color:rgba(255,255,255,0.18);" id="flow-export-btn">
+          <Icon name="download" size={14} />
+          Export Storyboard
+        </button>
+      </div>
+    </header>
+
+    <div class="flow-body">
+      <!-- Left: Asset & Reference Library -->
+      <aside class="flow-sidebar" aria-label="References and assets">
+        <div class="flow-panel-head">
+          <span>References</span>
+          <button type="button" class="btn btn-ghost btn-sm" style="color:#a78bfa;" id="flow-add-ref-btn">+ Add</button>
+          <input type="file" id="flow-ref-file" accept="image/*" hidden />
+        </div>
+        <div class="flow-ref-list" id="flow-ref-list"></div>
+
+        <div class="flow-panel-head" style="margin-top:0.5rem;">
+          <span>Project Brief</span>
+        </div>
+        <textarea id="flow-logline" class="flow-textarea" style="min-height:112px;" placeholder="Logline & overall creative direction…"></textarea>
+        <div style="display:flex;flex-direction:column;gap:0.35rem;margin-top:0.5rem;">
+          <a href="/ai/image" class="flow-link-item"><Icon name="image" size={15} /> AI Image Studio</a>
+          <a href="/ai/video" class="flow-link-item"><Icon name="video" size={15} /> AI Video Studio</a>
+          <a href="/editor" class="flow-link-item"><Icon name="layout" size={15} /> Graphic Editor</a>
+        </div>
+      </aside>
+
+      <!-- Center: Large Cinematic Preview Stage + Prompt Composer -->
+      <main class="flow-stage" id="main-content">
+        <div class="flow-preview-wrap" id="flow-preview-view">
+          <div class="flow-viewport" id="flow-viewport" data-ratio="16:9">
+            <div class="flow-viewport-inner" id="flow-viewport-content"></div>
+          </div>
+
+          <!-- Prompt Composer -->
+          <div class="flow-composer">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;flex-wrap:wrap;">
+              <div style="display:flex;gap:0.3rem;flex-wrap:wrap;" role="group" aria-label="Generation workflow mode">
+                {(['text-to-image', 'image-to-image', 'text-to-video', 'image-to-video'] as const).map((m) => (
+                  <button type="button" class="flow-mode-chip" data-flow-mode={m}>{m.replace(/-/g, ' ')}</button>
+                ))}
+              </div>
+              <div style="display:flex;gap:0.35rem;">
+                <button type="button" class="btn btn-ghost btn-sm" style="color:#a78bfa;" id="flow-enhance-btn">
+                  <Icon name="wand" size={14} /> Enhance Prompt
+                </button>
+              </div>
+            </div>
+            <textarea id="flow-scene-prompt" class="flow-textarea" placeholder="Describe the scene action, subject, lighting, lens, and atmosphere…"></textarea>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:0.75rem;flex-wrap:wrap;">
+              <span id="flow-status-note" style="font-size:0.78rem;color:#b8b0d3;">Draft scene ready</span>
+              <div style="display:flex;gap:0.5rem;">
+                <button type="button" class="btn btn-secondary btn-sm" style="background:rgba(255,255,255,0.08);color:#fff;border-color:rgba(255,255,255,0.2);" id="flow-regen-btn">Regenerate</button>
+                <button type="button" class="btn btn-spark btn-sm" id="flow-generate-btn">
+                  <Icon name="sparkles" size={15} />
+                  Generate Scene
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Storyboard Grid View (hidden by default) -->
+        <div id="flow-storyboard-view" class="flow-storyboard-grid" hidden></div>
+      </main>
+
+      <!-- Right: Scene & Camera Settings -->
+      <aside class="flow-inspector" aria-label="Scene and camera controls">
+        <div class="flow-panel-head"><span>Scene Settings</span></div>
+        <div class="field">
+          <label class="field-label" style="color:#b8b0d3;" for="flow-sc-title">Scene Title</label>
+          <input type="text" id="flow-sc-title" class="flow-input" />
+        </div>
+        <div class="field">
+          <label class="field-label" style="color:#b8b0d3;" for="flow-sc-desc">Director Notes / Description</label>
+          <textarea id="flow-sc-desc" class="flow-textarea" style="min-height:68px;"></textarea>
+        </div>
+        <div class="field">
+          <span class="field-label" style="color:#b8b0d3;">Aspect Ratio</span>
+          <div class="flow-ratio-grid">
+            {(['16:9', '9:16', '1:1', '4:5', '3:2'] as const).map((r) => (
+              <button type="button" class="flow-ratio-btn" data-flow-ratio={r}>{r}</button>
+            ))}
+          </div>
+        </div>
+        <div class="field">
+          <label class="field-label" style="color:#b8b0d3;" for="flow-sc-dur">Clip Duration (<span id="flow-dur-val">5</span>s)</label>
+          <input type="range" id="flow-sc-dur" min="2" max="15" value="5" />
+        </div>
+        <div class="field">
+          <label class="field-label" style="color:#b8b0d3;" for="flow-sc-cam">Camera Movement</label>
+          <select id="flow-sc-cam" class="flow-input">
+            <option>Static</option><option>Pan Left</option><option>Pan Right</option><option>Tilt Up</option><option>Tilt Down</option>
+            <option>Dolly In</option><option>Dolly Out</option><option>Orbit</option><option>Crane Up</option><option>Handheld Tracking</option>
+          </select>
+        </div>
+        <div class="field">
+          <label class="field-label" style="color:#b8b0d3;" for="flow-sc-style">Visual Style</label>
+          <select id="flow-sc-style" class="flow-input">
+            <option>Cinematic</option><option>Photorealistic</option><option>3D Render</option><option>Editorial</option><option>Luxury Commercial</option>
+            <option>Anime</option><option>Neon Cyberpunk</option><option>Minimalist Studio</option><option>Documentary</option><option>Illustration</option>
+          </select>
+        </div>
+        <div class="field">
+          <label class="field-label" style="color:#b8b0d3;" for="flow-sc-char">Character Reference</label>
+          <select id="flow-sc-char" class="flow-input"></select>
+        </div>
+        <div style="display:flex;gap:0.4rem;margin-top:0.5rem;">
+          <button type="button" class="btn btn-secondary btn-sm" style="flex:1;background:rgba(255,255,255,0.08);color:#fff;border-color:rgba(255,255,255,0.18);" id="flow-dup-sc">Duplicate</button>
+          <button type="button" class="btn btn-ghost btn-sm" style="color:#fb7185;" id="flow-del-sc">Delete</button>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Bottom Scene Timeline -->
+    <footer class="flow-timeline" aria-label="Scene timeline">
+      <div class="flow-timeline-head">
+        <span style="font-size:0.74rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#a99fc8;">Scene Timeline</span>
+        <span class="mono" style="font-size:0.74rem;color:#8e84ad;" id="flow-total-dur">0s total</span>
+      </div>
+      <div class="flow-timeline-track" id="flow-timeline-track"></div>
+      <button type="button" class="flow-add-scene-btn" id="flow-add-scene-btn">
+        <Icon name="plus" size={16} />
+        Add Scene
+      </button>
+    </footer>
+  </div>
+</BaseLayout>
+
+<style>
+  .flow-app {
+    height: 100dvh;
+    display: grid;
+    grid-template-rows: 56px minmax(0, 1fr) 124px;
+    background: #08060f;
+    color: #f3f0fc;
+    overflow: hidden;
+  }
+  .flow-topbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+    padding-inline: 0.9rem 1.1rem;
+    background: #100c1e;
+    border-bottom: 1px solid rgba(167, 139, 250, 0.16);
+  }
+  .flow-divider { width: 1px; height: 22px; background: rgba(255,255,255,0.14); }
+  .flow-title-input {
+    background: rgba(255,255,255,0.06); border: 1px solid transparent; border-radius: 6px;
+    color: #fff; font-weight: 600; font-size: 0.9rem; padding: 0.3rem 0.6rem; width: min(240px, 34vw);
+  }
+  .flow-title-input:focus { outline: none; border-color: #7c3aed; }
+
+  .flow-body {
+    display: grid;
+    grid-template-columns: 236px minmax(0, 1fr) 280px;
+    min-height: 0;
+  }
+  .flow-sidebar, .flow-inspector {
+    background: #0e0a1a;
+    padding: 0.9rem;
+    display: flex; flex-direction: column; gap: 0.7rem;
+    overflow-y: auto;
+  }
+  .flow-sidebar { border-inline-end: 1px solid rgba(167,139,250,0.14); }
+  .flow-inspector { border-inline-start: 1px solid rgba(167,139,250,0.14); }
+  .flow-panel-head {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #a99fc8;
+  }
+  .flow-input, .flow-textarea {
+    width: 100%; border-radius: 8px;
+    border: 1px solid rgba(167,139,250,0.22);
+    background: #161129; color: #f3f0fc;
+    padding: 0.5rem 0.68rem; font-size: 0.84rem;
+    flex-shrink: 0;
+  }
+  .flow-textarea { resize: vertical; line-height: 1.48; min-height: 76px; }
+  .flow-input:focus, .flow-textarea:focus { outline: none; border-color: #a78bfa; }
+
+  .flow-ref-list { display: grid; grid-template-columns: 1fr 1fr; gap: 0.45rem; }
+  .flow-ref-list :global(.flow-ref-card) { position: relative; border-radius: 8px; overflow: hidden; border: 1px solid rgba(255,255,255,0.14); aspect-ratio: 1; background: #18122d; }
+  .flow-ref-list :global(.flow-ref-card img) { width: 100%; height: 100%; object-fit: cover; }
+  .flow-link-item { display: flex; align-items: center; gap: 0.5rem; padding: 0.48rem 0.65rem; border-radius: 8px; background: rgba(255,255,255,0.04); font-size: 0.8rem; color: #d6d0ec; }
+  .flow-link-item:hover { background: rgba(124,58,237,0.22); color: #fff; }
+
+  .flow-stage {
+    min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow-y: auto;
+    padding: 1.15rem 1.4rem;
+    background: radial-gradient(700px circle at 50% 25%, rgba(109, 40, 217, 0.2), transparent 65%), #08060f;
+  }
+  .flow-preview-wrap { flex: 1; display: flex; flex-direction: column; gap: 1rem; justify-content: space-between; align-items: center; }
+  .flow-preview-wrap[hidden], .flow-storyboard-grid[hidden] { display: none; }
+  .flow-viewport {
+    width: min(760px, 100%);
+    aspect-ratio: 16 / 9;
+    max-height: 46dvh;
+    border-radius: 16px;
+    border: 1px solid rgba(167, 139, 250, 0.3);
+    background: linear-gradient(160deg, #160e2d 0%, #0b0817 100%);
+    box-shadow: 0 28px 64px rgba(0, 0, 0, 0.55);
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+    position: relative;
+  }
+  .flow-viewport[data-ratio="9:16"] { aspect-ratio: 9 / 16; width: auto; height: 44dvh; }
+  .flow-viewport[data-ratio="1:1"] { aspect-ratio: 1 / 1; width: auto; height: 44dvh; }
+  .flow-viewport[data-ratio="4:5"] { aspect-ratio: 4 / 5; width: auto; height: 44dvh; }
+  .flow-viewport[data-ratio="3:2"] { aspect-ratio: 3 / 2; }
+  .flow-viewport-inner { width: 100%; height: 100%; display: grid; place-items: center; padding: 1.5rem; text-align: center; }
+
+  .flow-composer {
+    width: min(860px, 100%);
+    border-radius: 16px;
+    border: 1px solid rgba(167, 139, 250, 0.26);
+    background: rgba(18, 13, 34, 0.92);
+    padding: 0.95rem 1.05rem;
+    display: flex; flex-direction: column; gap: 0.65rem;
+    box-shadow: 0 18px 40px rgba(0,0,0,0.4);
+  }
+  .flow-mode-chip {
+    padding: 0.3rem 0.65rem; border-radius: 999px; font-size: 0.74rem; font-weight: 600; text-transform: capitalize;
+    color: #bfb6da; border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.04);
+  }
+  .flow-mode-chip.is-active { background: #7c3aed; border-color: #a78bfa; color: #fff; }
+  .flow-ratio-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.3rem; }
+  .flow-ratio-btn { padding: 0.38rem 0.2rem; border-radius: 6px; font-size: 0.72rem; font-weight: 600; font-family: var(--font-mono); border: 1px solid rgba(255,255,255,0.16); color: #d6d0ec; background: #161129; }
+  .flow-ratio-btn.is-active { background: #7c3aed; border-color: #a78bfa; color: #fff; }
+
+  .flow-storyboard-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 1rem; width: 100%; }
+  .flow-storyboard-grid :global(.flow-sb-card) { border-radius: 12px; border: 1px solid rgba(167,139,250,0.22); background: #120d22; padding: 0.9rem; display: flex; flex-direction: column; gap: 0.5rem; cursor: pointer; }
+  .flow-storyboard-grid :global(.flow-sb-card.is-active) { border-color: #ed6126; }
+
+  .flow-timeline {
+    background: #0c0918;
+    border-top: 1px solid rgba(167,139,250,0.18);
+    padding: 0.55rem 1rem;
+    display: grid;
+    grid-template-columns: 112px minmax(0, 1fr) 116px;
+    align-items: center;
+    gap: 0.9rem;
+  }
+  .flow-timeline-head { display: flex; flex-direction: column; gap: 0.2rem; }
+  .flow-timeline-track { display: flex; align-items: stretch; gap: 0.65rem; overflow-x: auto; height: 84px; padding-block: 0.2rem; }
+  .flow-timeline-track :global(.flow-scene-card) {
+    min-width: 196px; max-width: 236px; padding: 0.62rem 0.85rem; border-radius: 10px;
+    background: #161129; border: 1.5px solid rgba(167,139,250,0.24);
+    color: #ede9fe; display: flex; flex-direction: column; justify-content: space-between; gap: 0.15rem; text-align: start; flex-shrink: 0;
+  }
+  .flow-timeline-track :global(.flow-scene-card.is-active) { border-color: #ed6126; background: #23163d; }
+  .flow-add-scene-btn {
+    height: 76px; border-radius: 10px; border: 1.5px dashed rgba(167,139,250,0.38);
+    color: #c4b5fd; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.25rem;
+    font-size: 0.78rem; font-weight: 600;
+  }
+  .flow-add-scene-btn:hover { border-color: #ed6126; color: #fff; background: rgba(237,97,38,0.12); }
+
+  @media (max-width: 1020px) {
+    .flow-app { height: auto; min-height: 100dvh; grid-template-rows: 56px auto auto; overflow: visible; }
+    .flow-body { grid-template-columns: 1fr; }
+    .flow-sidebar, .flow-inspector { border: 0; border-top: 1px solid rgba(167,139,250,0.14); }
+    .flow-timeline { grid-template-columns: 1fr; height: auto; }
+  }
+</style>
+
+<script>
+  import type { AspectRatioOption, CameraMovement, FlowScene, FlowStylePreset } from '../types/flow';
+  import { createId } from '../lib/editor/defaults';
+  import { getFlowProject, saveFlowProject } from '../lib/storage/localStore';
+  import { exportBlobDownload, safeFileName } from '../lib/export/canvasExporter';
+  import { fetchProviderStatus, showToast } from '../scripts/shared/ui';
+
+  let flow = getFlowProject();
+  let activeId = flow.scenes[0]?.id || '';
+  let storyboardMode = false;
+
+  const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  const activeScene = (): FlowScene => flow.scenes.find((s) => s.id === activeId) || flow.scenes[0];
+
+  const badge = document.getElementById('flow-provider-badge')!;
+  void fetchProviderStatus().then((st) => {
+    const imgOk = st?.image?.configured;
+    const vidOk = st?.video?.configured;
+    if (vidOk || imgOk) {
+      badge.className = 'badge badge-success';
+      badge.textContent = `Img: ${imgOk ? st.image.activeProvider : 'off'} · Vid: ${vidOk ? st.video.activeProvider : 'off'}`;
+    } else {
+      badge.className = 'badge badge-warning';
+      badge.textContent = 'No AI media provider connected';
+    }
+  });
+
+  const persist = () => saveFlowProject(flow);
+
+  const renderAll = () => {
+    const sc = activeScene();
+    (document.getElementById('flow-title') as HTMLInputElement).value = flow.title;
+    (document.getElementById('flow-logline') as HTMLTextAreaElement).value = flow.logline;
+    (document.getElementById('flow-sc-title') as HTMLInputElement).value = sc.title;
+    (document.getElementById('flow-sc-desc') as HTMLTextAreaElement).value = sc.description;
+    (document.getElementById('flow-scene-prompt') as HTMLTextAreaElement).value = sc.prompt;
+    (document.getElementById('flow-sc-dur') as HTMLInputElement).value = String(sc.durationSec);
+    document.getElementById('flow-dur-val')!.textContent = String(sc.durationSec);
+    (document.getElementById('flow-sc-cam') as HTMLSelectElement).value = sc.cameraMovement;
+    (document.getElementById('flow-sc-style') as HTMLSelectElement).value = sc.style;
+    document.getElementById('flow-viewport')!.dataset.ratio = sc.aspectRatio;
+    document.getElementById('flow-status-note')!.textContent = sc.statusMessage || `Status: ${sc.status} · ${sc.mode}`;
+
+    document.querySelectorAll<HTMLButtonElement>('[data-flow-mode]').forEach((b) =>
+      b.classList.toggle('is-active', b.dataset.flowMode === sc.mode)
+    );
+    document.querySelectorAll<HTMLButtonElement>('[data-flow-ratio]').forEach((b) =>
+      b.classList.toggle('is-active', b.dataset.flowRatio === sc.aspectRatio)
+    );
+
+    const vp = document.getElementById('flow-viewport-content')!;
+    if (sc.generatedVideoUrl) {
+      vp.innerHTML = `<video src="${sc.generatedVideoUrl}" controls style="width:100%;height:100%;object-fit:contain;"></video>`;
+    } else if (sc.generatedImageUrl) {
+      vp.innerHTML = `<img src="${sc.generatedImageUrl}" alt="${esc(sc.title)}" style="width:100%;height:100%;object-fit:contain;" />`;
+    } else {
+      vp.innerHTML = `<div style="max-width:44ch;display:flex;flex-direction:column;gap:0.65rem;align-items:center;">
+        <span class="badge badge-violet mono">${esc(sc.aspectRatio)} · ${sc.durationSec}s · ${esc(sc.cameraMovement)}</span>
+        <h1 style="font-size:1.35rem;color:#fff;">${esc(sc.title)}</h1>
+        <p style="font-size:0.86rem;color:#b8b0d3;line-height:1.5;">${esc(sc.prompt)}</p>
+        ${sc.status === 'needs-provider' ? `<span class="badge badge-warning">Provider required for live render — see Settings</span>` : `<span style="font-size:0.74rem;color:#8e84ad;">Preview stage — connect image/video API in .env to render pixels here</span>`}
+      </div>`;
+    }
+
+    // References
+    const refList = document.getElementById('flow-ref-list')!;
+    refList.innerHTML = flow.references.length
+      ? flow.references.map((r) => `<div class="flow-ref-card" title="${esc(r.name)}"><img src="${r.imageUrl}" alt="${esc(r.name)}" /></div>`).join('')
+      : `<div style="grid-column:1/-1;font-size:0.76rem;color:#8e84ad;">Add character or style reference frames.</div>`;
+    const charSel = document.getElementById('flow-sc-char') as HTMLSelectElement;
+    charSel.innerHTML = `<option value="">None</option>${flow.references.map((r) => `<option value="${r.id}" ${sc.characterRefId === r.id ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}`;
+
+    // Timeline
+    const total = flow.scenes.reduce((acc, s) => acc + s.durationSec, 0);
+    document.getElementById('flow-total-dur')!.textContent = `${total}s total`;
+    const track = document.getElementById('flow-timeline-track')!;
+    track.innerHTML = flow.scenes
+      .map(
+        (s, idx) => `<button type="button" class="flow-scene-card ${s.id === activeId ? 'is-active' : ''}" data-sel-scene="${s.id}">
+          <div style="display:flex;justify-content:space-between;width:100%;font-size:0.68rem;color:#a99fc8;" class="mono">
+            <span>0${idx + 1}</span><span>${s.durationSec}s · ${s.aspectRatio}</span>
+          </div>
+          <div style="font-size:0.84rem;font-weight:600;" class="truncate">${esc(s.title)}</div>
+          <div style="font-size:0.68rem;color:#ed6126;">${esc(s.cameraMovement)}</div>
+        </button>`
+      )
+      .join('');
+    track.querySelectorAll<HTMLButtonElement>('[data-sel-scene]').forEach((b) =>
+      b.addEventListener('click', () => { activeId = b.dataset.selScene!; storyboardMode = false; syncViewMode(); renderAll(); })
+    );
+
+    // Storyboard view
+    const sb = document.getElementById('flow-storyboard-view')!;
+    sb.innerHTML = flow.scenes
+      .map(
+        (s, idx) => `<article class="flow-sb-card ${s.id === activeId ? 'is-active' : ''}" data-sb-scene="${s.id}">
+          <div style="aspect-ratio:16/9;border-radius:8px;background:#1b1335;display:grid;place-items:center;padding:0.75rem;text-align:center;font-size:0.78rem;color:#c4b5fd;overflow:hidden;">
+            ${s.generatedImageUrl ? `<img src="${s.generatedImageUrl}" alt="${esc(s.title)}" style="width:100%;height:100%;object-fit:cover;"/>` : esc(s.style)}
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;"><strong style="font-size:0.9rem;">${idx + 1}. ${esc(s.title)}</strong><span class="mono" style="font-size:0.72rem;color:#9e94bd;">${s.durationSec}s</span></div>
+          <p style="font-size:0.78rem;color:#b8b0d3;line-height:1.45;">${esc(s.description || s.prompt.slice(0, 120))}</p>
+        </article>`
+      )
+      .join('');
+    sb.querySelectorAll<HTMLElement>('[data-sb-scene]').forEach((c) =>
+      c.addEventListener('click', () => { activeId = c.dataset.sbScene!; storyboardMode = false; syncViewMode(); renderAll(); })
+    );
+  };
+
+  const syncViewMode = () => {
+    document.getElementById('flow-preview-view')!.hidden = storyboardMode;
+    document.getElementById('flow-storyboard-view')!.hidden = !storyboardMode;
+    document.getElementById('flow-view-toggle')!.textContent = storyboardMode ? 'Stage Preview' : 'Storyboard Grid';
+  };
+
+  // Controls binding
+  document.getElementById('flow-view-toggle')?.addEventListener('click', () => { storyboardMode = !storyboardMode; syncViewMode(); });
+  document.getElementById('flow-title')?.addEventListener('input', (e) => { flow.title = (e.target as HTMLInputElement).value; persist(); });
+  document.getElementById('flow-logline')?.addEventListener('input', (e) => { flow.logline = (e.target as HTMLTextAreaElement).value; persist(); });
+  document.getElementById('flow-sc-title')?.addEventListener('input', (e) => { activeScene().title = (e.target as HTMLInputElement).value; persist(); renderAll(); });
+  document.getElementById('flow-sc-desc')?.addEventListener('input', (e) => { activeScene().description = (e.target as HTMLTextAreaElement).value; persist(); });
+  document.getElementById('flow-scene-prompt')?.addEventListener('input', (e) => { activeScene().prompt = (e.target as HTMLTextAreaElement).value; persist(); });
+  document.getElementById('flow-sc-dur')?.addEventListener('input', (e) => { activeScene().durationSec = Number((e.target as HTMLInputElement).value); persist(); renderAll(); });
+  document.getElementById('flow-sc-cam')?.addEventListener('change', (e) => { activeScene().cameraMovement = (e.target as HTMLSelectElement).value as CameraMovement; persist(); renderAll(); });
+  document.getElementById('flow-sc-style')?.addEventListener('change', (e) => { activeScene().style = (e.target as HTMLSelectElement).value as FlowStylePreset; persist(); renderAll(); });
+  document.getElementById('flow-sc-char')?.addEventListener('change', (e) => { activeScene().characterRefId = (e.target as HTMLSelectElement).value || undefined; persist(); });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-flow-mode]').forEach((b) =>
+    b.addEventListener('click', () => { activeScene().mode = b.dataset.flowMode as FlowScene['mode']; persist(); renderAll(); })
+  );
+  document.querySelectorAll<HTMLButtonElement>('[data-flow-ratio]').forEach((b) =>
+    b.addEventListener('click', () => { activeScene().aspectRatio = b.dataset.flowRatio as AspectRatioOption; persist(); renderAll(); })
+  );
+
+  document.getElementById('flow-add-scene-btn')?.addEventListener('click', () => {
+    const ns: FlowScene = {
+      id: createId('sc'),
+      title: `Scene ${flow.scenes.length + 1}`,
+      prompt: 'Describe the visual framing, lighting mood, subject motion, and environment.',
+      description: '',
+      mode: 'text-to-video',
+      aspectRatio: flow.defaultAspectRatio,
+      durationSec: 5,
+      cameraMovement: 'Dolly In',
+      style: flow.defaultStyle,
+      status: 'draft',
+      updatedAt: new Date().toISOString(),
+    };
+    flow.scenes.push(ns);
+    activeId = ns.id;
+    persist();
+    renderAll();
+  });
+
+  document.getElementById('flow-dup-sc')?.addEventListener('click', () => {
+    const copy: FlowScene = { ...structuredClone(activeScene()), id: createId('sc'), title: `${activeScene().title} Copy` };
+    flow.scenes.push(copy);
+    activeId = copy.id;
+    persist();
+    renderAll();
+  });
+
+  document.getElementById('flow-del-sc')?.addEventListener('click', () => {
+    if (flow.scenes.length <= 1) { showToast('Keep at least one scene in timeline', 'info'); return; }
+    flow.scenes = flow.scenes.filter((s) => s.id !== activeId);
+    activeId = flow.scenes[0].id;
+    persist();
+    renderAll();
+  });
+
+  const refInput = document.getElementById('flow-ref-file') as HTMLInputElement;
+  document.getElementById('flow-add-ref-btn')?.addEventListener('click', () => refInput.click());
+  refInput.addEventListener('change', () => {
+    const f = refInput.files?.[0];
+    if (!f) return;
+    const r = new FileReader();
+    r.onload = () => {
+      flow.references.push({ id: createId('ref'), kind: 'character', name: f.name.replace(/\.[^.]+$/, ''), notes: '', imageUrl: String(r.result || '') });
+      persist();
+      renderAll();
+      showToast('Added reference image', 'success');
+    };
+    r.readAsDataURL(f);
+    refInput.value = '';
+  });
+
+  document.getElementById('flow-enhance-btn')?.addEventListener('click', async () => {
+    const sc = activeScene();
+    const res = await fetch('/api/ai/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ mode: 'video', message: `Enhance this single shot prompt for ${sc.style} cinematography with ${sc.cameraMovement} camera motion: ${sc.prompt}` }),
+    });
+    const data = await res.json();
+    if (!res.ok || !data.ok) {
+      showToast('Connect a text AI provider in .env for AI prompt enhancement', 'error');
+    } else {
+      sc.prompt = data.text.trim();
+      persist();
+      renderAll();
+      showToast('Prompt enhanced via Zubizi AI', 'success');
+    }
+  });
+
+  const runGenerate = async () => {
+    const sc = activeScene();
+    sc.status = 'generating';
+    sc.statusMessage = 'Sending to server provider…';
+    renderAll();
+    const isVideo = sc.mode.includes('video');
+    const endpoint = isVideo ? '/api/ai/video' : '/api/ai/image';
+    const body = isVideo
+      ? { mode: sc.mode, prompt: sc.prompt, aspectRatio: sc.aspectRatio, durationSec: sc.durationSec, style: sc.style, cameraMovement: sc.cameraMovement }
+      : { prompt: sc.prompt, width: sc.aspectRatio === '9:16' ? 720 : 1280, height: sc.aspectRatio === '9:16' ? 1280 : 720, style: sc.style };
+    try {
+      const res = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        sc.status = 'needs-provider';
+        sc.statusMessage = data.error || 'No provider configured.';
+        showToast(isVideo ? 'Connect a video provider in .env' : 'Connect an image provider in .env', 'error');
+      } else {
+        sc.status = 'ready';
+        sc.statusMessage = `Generated via ${data.provider}`;
+        if (!isVideo && data.images?.[0]) sc.generatedImageUrl = data.images[0];
+        if (isVideo && data.videoUrl) sc.generatedVideoUrl = data.videoUrl;
+        showToast('Scene generated!', 'success');
+      }
+    } catch {
+      sc.status = 'error';
+      sc.statusMessage = 'Request failed.';
+    }
+    persist();
+    renderAll();
+  };
+
+  document.getElementById('flow-generate-btn')?.addEventListener('click', runGenerate);
+  document.getElementById('flow-regen-btn')?.addEventListener('click', runGenerate);
+
+  document.getElementById('flow-export-btn')?.addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(flow, null, 2)], { type: 'application/json' });
+    exportBlobDownload(blob, safeFileName(flow.title, 'storyboard.json'));
+    showToast('Exported storyboard JSON', 'success');
+  });
+
+  renderAll();
+</script>

@@ -1,0 +1,460 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ZubiziLogo from '../components/shared/ZubiziLogo.astro';
+import Icon from '../components/shared/Icon.astro';
+import { DESIGN_TEMPLATES } from '../lib/templates';
+import { FORMAT_PRESETS } from '../lib/editor/catalog';
+import { renderPageToSvgString } from '../lib/editor/defaults';
+
+const user = Astro.locals.user;
+const previewMain = renderPageToSvgString(DESIGN_TEMPLATES[0].pages[0], DESIGN_TEMPLATES[0].width, DESIGN_TEMPLATES[0].height);
+const previewThumb = renderPageToSvgString(DESIGN_TEMPLATES[1].pages[0], DESIGN_TEMPLATES[1].width, DESIGN_TEMPLATES[1].height);
+const previewDeck = renderPageToSvgString(DESIGN_TEMPLATES[4].pages[0], DESIGN_TEMPLATES[4].width, DESIGN_TEMPLATES[4].height);
+const galleryTemplates = DESIGN_TEMPLATES.slice(0, 6);
+
+const ctaHref = user ? '/home' : '/signup';
+const loginHref = user ? '/home' : '/login';
+
+const capabilities = [
+  { icon: 'layout', title: 'Full Graphic Editor', desc: 'Layers, vector shapes, inline typography, image crop, freehand draw, alignment guides, and 60-step undo/redo.' },
+  { icon: 'sparkles', title: 'Zubizi AI Assistant', desc: 'Creative brainstorming, ad copy, design briefs, and presentation outlines wired to server-side AI adapters.' },
+  { icon: 'film', title: 'Zubizi Flow Studio', desc: 'Dark cinematic storyboard & scene timeline for text-to-image, image-to-image, and video shot planning.' },
+  { icon: 'slides', title: 'Presentations & Docs', desc: 'Multi-slide decks with fullscreen Present Mode and rich block documents exported to PDF or Markdown.' },
+  { icon: 'palette', title: 'Shared Brand Kit', desc: 'Keep your white-circle logo, exact colors, Raleway typography, and brand voice synced across designs.' },
+  { icon: 'download', title: 'Real Browser Exports', desc: 'Download 1×/2×/3× PNG, JPEG, scalable SVG, multi-page PDF, and editable JSON—never locked away.' },
+];
+
+const demoQuotes = [
+  { quote: 'Having our entire creative workflow from social posts to storyboard decks inside one crisp Zubizi studio saved hours every week.', name: 'Riya Kapoor', role: 'Apparel Brand Founder' },
+  { quote: 'The crisp orange and midnight purple interface combined with a real browser vector editor makes launching campaigns feel effortless.', name: 'Daniel Brooks', role: 'Creative Director' },
+  { quote: 'Protected workspace sign-in with email verification gives our studio peace of mind while staying super fast.', name: 'Neha Verma', role: 'Brand Designer' },
+];
+---
+
+<BaseLayout
+  title="Zubizi Graphic Design — Your Creativity. Without Limits."
+  description="Design anything, create everything. Meet Zubizi Graphic Design — your all-in-one AI-powered creative studio."
+>
+  <!-- HEADER (#201439 / #222222 matching zubizi.com) -->
+  <header class="zh-nav">
+    <div class="container zh-nav-inner">
+      <ZubiziLogo href="/" size={40} />
+      <nav class="zh-nav-links" aria-label="Homepage sections">
+        <a href="#features">Features</a>
+        <a href="#formats">Formats</a>
+        <a href="#templates">Templates</a>
+        <a href="#workflow">How It Works</a>
+      </nav>
+      <div class="zh-nav-actions">
+        {user ? (
+          <>
+            <a href="/home" class="btn zh-btn-orange btn-sm">Open Dashboard</a>
+            <button type="button" class="btn zh-btn-outline-light btn-sm" id="home-logout-btn">Sign Out</button>
+          </>
+        ) : (
+          <>
+            <a href="/login" class="btn zh-btn-outline-light btn-sm">Sign In</a>
+            <a href="/signup" class="btn zh-btn-orange btn-sm">Sign Up</a>
+          </>
+        )}
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <!-- HERO (#222222 Charcoal + #201439 Purple Glow + #ed6126 Primary Accent) -->
+    <section class="zh-hero">
+      <div class="zh-hero-glow zh-glow-orange" aria-hidden="true"></div>
+      <div class="zh-hero-glow zh-glow-purple" aria-hidden="true"></div>
+      <div class="zh-hero-grid-bg" aria-hidden="true"></div>
+
+      <div class="container zh-hero-inner">
+        <div class="zh-hero-copy">
+          <span class="zh-eyebrow">
+            <span class="zh-eyebrow-dot" aria-hidden="true"></span>
+            Zubizi Graphic Design · AI &amp; Flow Studio
+          </span>
+          <h1>Your Creativity.<br /><span class="zh-accent">Without Limits.</span></h1>
+          <p class="zh-hero-sub">
+            Design anything, create everything. Meet Zubizi Graphic Design — your all-in-one AI-powered creative studio for social media, presentations, documents, branding, and cinematic storyboards.
+          </p>
+          <div class="zh-hero-ctas">
+            <a href={ctaHref} class="btn zh-btn-orange btn-lg">
+              {user ? 'Go to Dashboard' : 'Start Designing'}
+              <Icon name="arrowRight" size={18} />
+            </a>
+            <a href={loginHref} class="btn zh-btn-secondary-dark btn-lg">
+              {user ? 'Open AI Studio' : 'Sign In to Studio'}
+            </a>
+          </div>
+          <div class="zh-hero-stats">
+            <div>
+              <strong>18+</strong>
+              <span>Design Formats</span>
+            </div>
+            <div>
+              <strong>39+</strong>
+              <span>Live Editor Tools</span>
+            </div>
+            <div>
+              <strong>2FA</strong>
+              <span>Email Code Sign-In</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Studio Preview Frame -->
+        <div class="zh-stage" aria-label="Preview of Zubizi Graphic Design Studio">
+          <div class="zh-stage-bar">
+            <span class="zh-win-dot" style="background:#ed6126;"></span>
+            <span class="zh-win-dot" style="background:#f59e0b;"></span>
+            <span class="zh-win-dot" style="background:#10b981;"></span>
+            <span class="zh-stage-url mono">zubizi graphic design · studio</span>
+          </div>
+          <div class="zh-stage-canvas">
+            <div class="zh-art zh-art-main" set:html={previewMain} />
+            <div class="zh-art zh-art-top" set:html={previewThumb} />
+            <div class="zh-art zh-art-bot" set:html={previewDeck} />
+          </div>
+          <div class="zh-stage-footer">
+            <span>PNG · JPEG · SVG · PDF · JSON</span>
+            <span class="zh-badge-pill">Sign in to unlock</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- LIGHT BAND (#f0f0f0): FEATURES -->
+    <section id="features" class="zh-section zh-light">
+      <div class="container">
+        <div class="zh-sec-head">
+          <span class="zh-tag-light">All-In-One Platform</span>
+          <h2>Everything your creative team needs, in one workspace</h2>
+          <p>Sign up once and verify securely with an email code to unlock the complete browser design editor, AI suite, and cinematic Flow studio.</p>
+        </div>
+        <div class="zh-feat-grid">
+          {capabilities.map((c) => (
+            <article class="zh-feat-card">
+              <div class="zh-feat-icon">
+                <Icon name={c.icon} size={22} />
+              </div>
+              <h3>{c.title}</h3>
+              <p>{c.desc}</p>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <!-- SECONDARY PURPLE BAND (#201439): FORMATS -->
+    <section id="formats" class="zh-section zh-purple">
+      <div class="container">
+        <div class="zh-sec-head">
+          <span class="zh-tag-dark">18+ Ready Canvases</span>
+          <h2>Pixel-accurate formats for every screen and print run</h2>
+          <p>Launch any social graphic, YouTube thumbnail, presentation deck, brochure, resume, or custom size in one click after signing in.</p>
+        </div>
+        <div class="zh-format-grid">
+          {FORMAT_PRESETS.slice(0, 12).map((p) => (
+            <a href={loginHref} class="zh-format-card">
+              <span class="zh-format-cat">{p.category}</span>
+              <strong>{p.label}</strong>
+              <span class="mono zh-format-dim">{p.width} × {p.height} px</span>
+            </a>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <!-- LIGHT BAND (#f0f0f0): TEMPLATES -->
+    <section id="templates" class="zh-section zh-light">
+      <div class="container">
+        <div class="zh-sec-head">
+          <span class="zh-tag-light">Original Zubizi Library</span>
+          <h2>Crafted templates ready to customize</h2>
+          <p>Every preview below is rendered live from real editable Zubizi JSON documents—zero copyrighted stock assets.</p>
+        </div>
+        <div class="zh-tpl-grid">
+          {galleryTemplates.map((t) => (
+            <a href={loginHref} class="zh-tpl-card">
+              <div class="zh-tpl-thumb" set:html={renderPageToSvgString(t.pages[0], t.width, t.height).replace('<svg ', '<svg class="zh-tpl-svg" ')} />
+              <div class="zh-tpl-meta">
+                <strong>{t.title}</strong>
+                <span>{t.formatLabel}</span>
+              </div>
+            </a>
+          ))}
+        </div>
+        <div style="text-align:center;margin-top:2.2rem;">
+          <a href={ctaHref} class="btn zh-btn-secondary btn-lg">
+            {user ? 'Explore All Templates' : 'Create Free Account to Use Templates'}
+            <Icon name="arrowRight" size={18} />
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- DARK BAND (#222222): WORKFLOW & SECURITY -->
+    <section id="workflow" class="zh-section zh-charcoal">
+      <div class="container">
+        <div class="zh-workflow-grid">
+          <div>
+            <span class="zh-tag-dark">Protected Access</span>
+            <h2 style="font-size:clamp(1.85rem,3vw,2.5rem);color:#f0f0f0;margin-block:0.6rem 1.25rem;">Simple sign-up. Verified sign-in. Instant creative power.</h2>
+            <div class="zh-steps">
+              <div class="zh-step">
+                <span class="zh-step-num">01</span>
+                <div>
+                  <h3>Create your account</h3>
+                  <p>Register with your name, email, and a strong password (salted scrypt hash — never stored in plain text).</p>
+                </div>
+              </div>
+              <div class="zh-step">
+                <span class="zh-step-num">02</span>
+                <div>
+                  <h3>Verify your email code</h3>
+                  <p>Every sign-in sends a fresh 6-digit verification code to your email before unlocking the dashboard.</p>
+                </div>
+              </div>
+              <div class="zh-step">
+                <span class="zh-step-num">03</span>
+                <div>
+                  <h3>Design, present &amp; export</h3>
+                  <p>Enter your private studio with graphic design, Zubizi AI, Zubizi Flow, Brand Kits, and crisp exports.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="zh-demo-quotes">
+            <span class="zh-tag-dark" style="align-self:flex-start;">Demo Testimonials</span>
+            {demoQuotes.map((q) => (
+              <figure class="zh-quote-card">
+                <blockquote><p>“{q.quote}”</p></blockquote>
+                <figcaption>
+                  <strong>{q.name}</strong>
+                  <span>{q.role} · Demo content</span>
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FINAL CTA (#201439 + #ed6126) -->
+    <section class="zh-section zh-light" style="padding-block:3.8rem;">
+      <div class="container">
+        <div class="zh-cta-box">
+          <ZubiziLogo size={64} showWordmark={false} />
+          <h2>Bring every idea to life with Zubizi.</h2>
+          <p>Sign up to start designing or sign in with your verified email to return to your workspace.</p>
+          <div class="zh-hero-ctas" style="justify-content:center;">
+            <a href={ctaHref} class="btn zh-btn-orange btn-lg">{user ? 'Open Dashboard' : 'Sign Up Free'}</a>
+            <a href={loginHref} class="btn zh-btn-outline-light btn-lg">{user ? 'Open Editor' : 'Sign In'}</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- FOOTER (#222222) -->
+  <footer class="zh-footer">
+    <div class="container zh-footer-inner">
+      <div style="display:flex;flex-direction:column;gap:0.75rem;">
+        <ZubiziLogo href="/" size={40} />
+        <p style="max-width:34ch;color:#c9c5d4;font-size:0.9rem;">
+          Official Zubizi Graphic Design studio. Powered by Astro, TypeScript, HTML, CSS, and vanilla JavaScript.
+        </p>
+      </div>
+      <div class="zh-footer-links">
+        <div>
+          <h4>Studio</h4>
+          <a href="#features">Features</a>
+          <a href="#formats">Design Formats</a>
+          <a href="#templates">Templates</a>
+          <a href="#workflow">How It Works</a>
+        </div>
+        <div>
+          <h4>Access</h4>
+          <a href="/login">Sign In</a>
+          <a href="/signup">Sign Up</a>
+          {user && <a href="/home">Dashboard</a>}
+          {user && <a href="/editor">Graphic Editor</a>}
+        </div>
+        <div>
+          <h4>Brand</h4>
+          <a href="https://zubizi.com" target="_blank" rel="noopener noreferrer">zubizi.com</a>
+          <span style="color:#a6a0b4;font-size:0.84rem;">Font: Raleway</span>
+          <span style="color:#a6a0b4;font-size:0.84rem;">#ed6126 · #201439</span>
+        </div>
+      </div>
+    </div>
+    <div class="container zh-footer-bottom">
+      <span>© {new Date().getFullYear()} Zubizi Graphic Design. All rights reserved.</span>
+      <span>Protected workspace · Email code verification enabled</span>
+    </div>
+  </footer>
+</BaseLayout>
+
+<script>
+  document.getElementById('home-logout-btn')?.addEventListener('click', async () => {
+    await fetch('/api/auth/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' } });
+    window.location.reload();
+  });
+</script>
+
+<style>
+  /* Homepage uses explicit exact #222222, #f0f0f0, #ed6126, #201439 palette matching zubizi.com */
+  .zh-nav {
+    position: sticky; top: 0; z-index: 60;
+    background: rgba(32, 20, 57, 0.96);
+    backdrop-filter: blur(12px);
+    color: #f0f0f0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  }
+  .zh-nav-inner { height: 74px; display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; }
+  .zh-nav-links { display: flex; align-items: center; gap: 1.6rem; font-weight: 600; font-size: 0.92rem; color: #e2dfeb; }
+  .zh-nav-links a:hover { color: #ed6126; }
+  .zh-nav-actions { display: flex; align-items: center; gap: 0.6rem; }
+
+  .zh-btn-orange { background: #ed6126; color: #ffffff; border: 1px solid #ed6126; box-shadow: 0 8px 24px rgba(237, 97, 38, 0.34); font-weight: 700; }
+  .zh-btn-orange:hover { background: #d54f15; border-color: #d54f15; }
+  .zh-btn-secondary { background: #201439; color: #f0f0f0; border: 1px solid #201439; font-weight: 700; }
+  .zh-btn-secondary:hover { background: #2f1e52; }
+  .zh-btn-secondary-dark { background: #201439; color: #f0f0f0; border: 1px solid rgba(255,255,255,0.22); font-weight: 700; }
+  .zh-btn-secondary-dark:hover { border-color: #ed6126; }
+  .zh-btn-outline-light { background: transparent; color: #f0f0f0; border: 1px solid rgba(240,240,240,0.35); font-weight: 600; }
+  .zh-btn-outline-light:hover { border-color: #ed6126; color: #ed6126; }
+
+  .zh-hero {
+    position: relative; overflow: hidden;
+    background: #222222; color: #f0f0f0;
+    padding-block: clamp(3.6rem, 7vw, 5.8rem);
+  }
+  .zh-hero-glow { position: absolute; border-radius: 50%; filter: blur(95px); pointer-events: none; }
+  .zh-glow-orange { width: 460px; height: 460px; background: rgba(237,97,38,0.26); top: -140px; right: -80px; }
+  .zh-glow-purple { width: 520px; height: 520px; background: rgba(32,20,57,0.9); bottom: -160px; left: -120px; }
+  .zh-hero-grid-bg {
+    position: absolute; inset: 0; pointer-events: none;
+    background-image: linear-gradient(to right, rgba(240,240,240,0.05) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(240,240,240,0.05) 1px, transparent 1px);
+    background-size: 56px 56px;
+    mask-image: radial-gradient(ellipse 80% 70% at 50% 40%, #000 30%, transparent 92%);
+  }
+  .zh-hero-inner {
+    position: relative; z-index: 1;
+    display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    align-items: center; gap: clamp(2.2rem, 5vw, 4rem);
+  }
+  .zh-hero-copy { display: flex; flex-direction: column; gap: 1.25rem; }
+  .zh-eyebrow {
+    align-self: flex-start; display: inline-flex; align-items: center; gap: 0.55rem;
+    padding: 0.38rem 0.9rem; border-radius: 999px;
+    background: #201439; border: 1px solid rgba(237,97,38,0.45);
+    color: #f0f0f0; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.03em;
+  }
+  .zh-eyebrow-dot { width: 8px; height: 8px; border-radius: 50%; background: #ed6126; }
+  .zh-hero-copy h1 { font-size: clamp(2.7rem, 5.2vw, 4.4rem); font-weight: 900; line-height: 1.06; letter-spacing: -0.02em; color: #ffffff; }
+  .zh-accent { color: #ed6126; }
+  .zh-hero-sub { font-size: clamp(1rem, 1.25vw, 1.15rem); color: #d5d2de; max-width: 50ch; line-height: 1.65; }
+  .zh-hero-ctas { display: flex; gap: 0.8rem; flex-wrap: wrap; }
+  .zh-hero-stats { display: flex; gap: 2rem; flex-wrap: wrap; padding-top: 0.8rem; border-top: 1px solid rgba(240,240,240,0.12); margin-top: 0.4rem; }
+  .zh-hero-stats strong { display: block; font-size: 1.6rem; font-weight: 800; color: #ed6126; line-height: 1.1; }
+  .zh-hero-stats span { font-size: 0.8rem; color: #c7c3d2; font-weight: 500; }
+
+  .zh-stage {
+    border-radius: 18px; overflow: hidden;
+    background: #201439; border: 1px solid rgba(237,97,38,0.35);
+    box-shadow: 0 32px 72px rgba(0,0,0,0.48);
+  }
+  .zh-stage-bar { height: 38px; display: flex; align-items: center; gap: 0.4rem; padding-inline: 1rem; background: #190f2e; border-bottom: 1px solid rgba(255,255,255,0.08); }
+  .zh-win-dot { width: 10px; height: 10px; border-radius: 50%; }
+  .zh-stage-url { margin-inline-start: 0.6rem; font-size: 0.72rem; color: #bfb9cf; }
+  .zh-stage-canvas {
+    position: relative; min-height: 330px; display: grid; place-items: center; padding: 1.8rem; overflow: hidden;
+    background: radial-gradient(circle, rgba(240,240,240,0.08) 1px, transparent 1px) 0 0 / 18px 18px #222222;
+  }
+  .zh-art { border-radius: 10px; overflow: hidden; box-shadow: 0 18px 42px rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.16); }
+  .zh-art :global(svg) { width: 100%; height: auto; display: block; }
+  .zh-art-main { width: 220px; position: relative; z-index: 2; }
+  .zh-art-top { width: 152px; position: absolute; top: 18px; right: 12px; transform: rotate(5deg); z-index: 1; }
+  .zh-art-bot { width: 162px; position: absolute; bottom: 18px; left: 10px; transform: rotate(-4deg); z-index: 3; }
+  .zh-stage-footer { display: flex; justify-content: space-between; align-items: center; padding: 0.7rem 1rem; background: #190f2e; font-size: 0.75rem; color: #c7c3d2; }
+  .zh-badge-pill { padding: 0.2rem 0.6rem; border-radius: 999px; background: #ed6126; color: #fff; font-weight: 700; font-size: 0.7rem; }
+
+  .zh-section { padding-block: clamp(3.4rem, 6vw, 5.2rem); }
+  .zh-light { background: #f0f0f0; color: #222222; }
+  .zh-purple { background: #201439; color: #f0f0f0; }
+  .zh-charcoal { background: #222222; color: #f0f0f0; }
+
+  .zh-sec-head { text-align: center; max-width: 720px; margin: 0 auto 2.8rem; display: flex; flex-direction: column; align-items: center; gap: 0.7rem; }
+  .zh-sec-head h2 { font-size: clamp(1.8rem, 3.2vw, 2.55rem); font-weight: 800; }
+  .zh-light .zh-sec-head h2 { color: #201439; }
+  .zh-light .zh-sec-head p { color: #474154; }
+  .zh-purple .zh-sec-head p, .zh-charcoal .zh-sec-head p { color: #d0cbd9; }
+  .zh-tag-light { display: inline-block; padding: 0.28rem 0.85rem; border-radius: 999px; background: #201439; color: #ffffff; font-size: 0.74rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
+  .zh-tag-dark { display: inline-block; padding: 0.28rem 0.85rem; border-radius: 999px; background: rgba(237,97,38,0.18); border: 1px solid rgba(237,97,38,0.5); color: #ff8c59; font-size: 0.74rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
+
+  .zh-feat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1.25rem; }
+  .zh-feat-card { background: #ffffff; border: 1px solid #d9d6e0; border-radius: 16px; padding: 1.65rem; display: flex; flex-direction: column; gap: 0.65rem; transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease; }
+  .zh-feat-card:hover { transform: translateY(-3px); border-color: #ed6126; box-shadow: 0 14px 32px rgba(32,20,57,0.12); }
+  .zh-feat-icon { width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center; background: #201439; color: #ed6126; }
+  .zh-feat-card h3 { font-size: 1.15rem; color: #201439; font-weight: 800; }
+  .zh-feat-card p { font-size: 0.92rem; color: #474154; line-height: 1.6; }
+
+  .zh-format-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(195px, 1fr)); gap: 0.95rem; }
+  .zh-format-card { display: flex; flex-direction: column; gap: 0.35rem; padding: 1.15rem; border-radius: 14px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.14); transition: transform 160ms ease, border-color 160ms ease, background 160ms ease; }
+  .zh-format-card:hover { transform: translateY(-2px); border-color: #ed6126; background: rgba(237,97,38,0.1); }
+  .zh-format-cat { font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #ed6126; }
+  .zh-format-card strong { color: #f0f0f0; font-size: 0.98rem; }
+  .zh-format-dim { font-size: 0.74rem; color: #c7c3d2; }
+
+  .zh-tpl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 1.25rem; }
+  .zh-tpl-card { background: #ffffff; border: 1px solid #d9d6e0; border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease; }
+  .zh-tpl-card:hover { transform: translateY(-3px); border-color: #ed6126; box-shadow: 0 16px 36px rgba(32,20,57,0.14); }
+  .zh-tpl-thumb { aspect-ratio: 4 / 3; background: #222222; display: flex; align-items: center; justify-content: center; padding: 0.85rem; overflow: hidden; }
+  .zh-tpl-thumb :global(svg.zh-tpl-svg) { width: auto; height: auto; max-width: 100%; max-height: 100%; border-radius: 6px; box-shadow: 0 8px 24px rgba(0,0,0,0.35); }
+  .zh-tpl-meta { padding: 0.95rem 1.1rem; display: flex; flex-direction: column; gap: 0.2rem; }
+  .zh-tpl-meta strong { color: #201439; font-size: 0.98rem; }
+  .zh-tpl-meta span { color: #5e586b; font-size: 0.8rem; }
+
+  .zh-workflow-grid { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 2.8rem; align-items: start; }
+  .zh-steps { display: flex; flex-direction: column; gap: 1.2rem; }
+  .zh-step { display: flex; gap: 1rem; align-items: flex-start; padding: 1.15rem; border-radius: 14px; background: #2a2a2a; border: 1px solid rgba(240,240,240,0.1); }
+  .zh-step-num { width: 40px; height: 40px; border-radius: 10px; background: #ed6126; color: #fff; font-weight: 800; display: grid; place-items: center; flex-shrink: 0; }
+  .zh-step h3 { color: #ffffff; font-size: 1.05rem; margin-bottom: 0.25rem; }
+  .zh-step p { color: #d0cbd9; font-size: 0.9rem; line-height: 1.55; }
+  .zh-demo-quotes { display: flex; flex-direction: column; gap: 0.95rem; }
+  .zh-quote-card { background: #201439; border: 1px solid rgba(237,97,38,0.28); border-radius: 14px; padding: 1.25rem; display: flex; flex-direction: column; gap: 0.65rem; }
+  .zh-quote-card p { color: #f0f0f0; font-size: 0.94rem; line-height: 1.6; }
+  .zh-quote-card figcaption { display: flex; flex-direction: column; font-size: 0.82rem; }
+  .zh-quote-card figcaption strong { color: #ed6126; }
+  .zh-quote-card figcaption span { color: #c7c3d2; }
+
+  .zh-cta-box {
+    background: linear-gradient(135deg, #201439 0%, #222222 100%);
+    color: #f0f0f0; border-radius: 24px; padding: clamp(2.6rem, 6vw, 4.2rem) 1.5rem;
+    text-align: center; display: flex; flex-direction: column; align-items: center; gap: 1rem;
+    border: 1px solid rgba(237,97,38,0.35); box-shadow: 0 24px 60px rgba(32,20,57,0.28);
+  }
+  .zh-cta-box h2 { font-size: clamp(1.9rem, 3.6vw, 2.8rem); font-weight: 900; max-width: 18ch; }
+  .zh-cta-box p { color: #d5d2de; max-width: 48ch; }
+
+  .zh-footer { background: #222222; color: #f0f0f0; border-top: 1px solid rgba(240,240,240,0.1); padding-block: 3.2rem 2rem; }
+  .zh-footer-inner { display: grid; grid-template-columns: 1.4fr 2fr; gap: 2.5rem; }
+  .zh-footer-links { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; }
+  .zh-footer-links h4 { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.08em; color: #ed6126; margin-bottom: 0.7rem; }
+  .zh-footer-links div { display: flex; flex-direction: column; gap: 0.45rem; font-size: 0.9rem; color: #d5d2de; }
+  .zh-footer-links a:hover { color: #ed6126; }
+  .zh-footer-bottom { margin-top: 2.4rem; padding-top: 1.25rem; border-top: 1px solid rgba(240,240,240,0.1); display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; font-size: 0.82rem; color: #a6a0b4; }
+
+  @media (max-width: 960px) {
+    .zh-nav-links { display: none; }
+    .zh-hero-inner, .zh-workflow-grid, .zh-footer-inner { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 560px) {
+    .zh-footer-links { grid-template-columns: 1fr 1fr; }
+    .zh-hero-stats { gap: 1.2rem; }
+  }
+</style>
