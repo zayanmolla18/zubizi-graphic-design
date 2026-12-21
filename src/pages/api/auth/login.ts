@@ -30,7 +30,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
     });
   }
 
-  const user = verifyUserCredentials(email, password);
+  const user = await verifyUserCredentials(email, password);
   if (!user) {
     return new Response(
       JSON.stringify({ ok: false, error: 'Invalid email or password. If you are new, create an account on Sign Up.' }),
@@ -41,7 +41,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
   const safeNext = sanitizeNextPath(body.next);
 
   // When SMTP or Resend is configured in .env, enforce strict 2-step email OTP verification
-  if (hasEmailProvider()) {
+  if (await hasEmailProvider()) {
     const challenge = await createOtpChallenge(user, safeNext);
     if (!challenge.ok || !challenge.challengeId) {
       return new Response(
@@ -76,7 +76,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
   // No SMTP/Resend configured yet: sign in directly after password verification
   // (2-step email OTP turns on automatically once SMTP_* or RESEND_API_KEY is set in .env)
   const sessionUser = { id: user.id, name: user.name, email: user.email };
-  const sessionToken = createSessionToken(sessionUser);
+  const sessionToken = await createSessionToken(sessionUser);
   cookies.delete(CHALLENGE_COOKIE, { path: '/' });
   cookies.set(SESSION_COOKIE, sessionToken, {
     httpOnly: true,

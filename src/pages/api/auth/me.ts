@@ -3,7 +3,7 @@ import { SESSION_COOKIE, isExpiredSessionToken } from '../../../lib/auth/serverA
 
 export const GET: APIRoute = async ({ locals, cookies }) => {
   if (!locals.user) {
-    const expired = isExpiredSessionToken(cookies.get(SESSION_COOKIE)?.value);
+    const expired = await isExpiredSessionToken(cookies.get(SESSION_COOKIE)?.value);
     return new Response(JSON.stringify({ ok: false, expired, user: null, serverNow: Date.now() }), {
       status: 401,
       headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },

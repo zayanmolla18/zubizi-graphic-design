@@ -19,7 +19,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
   }
 
   const challengeId = cookies.get(CHALLENGE_COOKIE)?.value;
-  const result = verifyOtpChallenge(challengeId, body.code || '');
+  const result = await verifyOtpChallenge(challengeId, body.code || '');
   if (!result.ok || !result.user) {
     return new Response(JSON.stringify({ ok: false, error: result.error || 'Verification failed.' }), {
       status: 401,
@@ -27,7 +27,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
     });
   }
 
-  const sessionToken = createSessionToken(result.user);
+  const sessionToken = await createSessionToken(result.user);
   cookies.delete(CHALLENGE_COOKIE, { path: '/' });
   cookies.set(SESSION_COOKIE, sessionToken, {
     httpOnly: true,

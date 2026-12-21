@@ -7,6 +7,11 @@
     "binding": "ASSETS",
     "directory": "./dist"
   },
+  "kv_namespaces": [
+    {
+      "binding": "AUTH_KV"
+    }
+  ],
   "observability": {
     "enabled": true
   }

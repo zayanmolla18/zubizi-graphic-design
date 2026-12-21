@@ -16,7 +16,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
   }
 
   const token = cookies.get(SESSION_COOKIE)?.value;
-  const inspected = inspectSessionToken(token);
+  const inspected = await inspectSessionToken(token);
   const current = inspected.validSignature ? inspected.user : null;
 
   // If a client auto-logout specifies which account/session expired, never sign out a different account.
@@ -34,7 +34,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
   }
 
   if (current?.sessionId) {
-    revokeSessionId(current.sessionId, current.expiresAt);
+    await revokeSessionId(current.sessionId, current.expiresAt);
   }
 
   cookies.delete(SESSION_COOKIE, { path: '/' });

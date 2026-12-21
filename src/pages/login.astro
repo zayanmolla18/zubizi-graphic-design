@@ -11,7 +11,7 @@ const nextParam = Astro.url.searchParams.get('next') || '/home';
 const registered = Astro.url.searchParams.get('registered') === '1';
 const expired = Astro.url.searchParams.get('reason') === 'expired';
 const prefillEmail = Astro.url.searchParams.get('email') || '';
-const otpEnabled = hasEmailProvider();
+const otpEnabled = await hasEmailProvider();
 ---
 
 <BaseLayout title="Sign In | Zubizi Graphic Design" description="Sign in securely to your Zubizi Graphic Design studio with email verification code.">

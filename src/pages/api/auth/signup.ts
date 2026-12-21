@@ -12,7 +12,7 @@ export const POST: APIRoute = async ({ request }) => {
     });
   }
 
-  const res = registerUser(body.name || '', body.email || '', body.password || '');
+  const res = await registerUser(body.name || '', body.email || '', body.password || '');
   return new Response(JSON.stringify(res), {
     status: res.ok ? 201 : 400,
     headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },

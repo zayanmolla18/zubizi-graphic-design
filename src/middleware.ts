@@ -18,8 +18,8 @@ function isPublicAssetOrAuthApi(pathname: string): boolean {
 export const onRequest = defineMiddleware(async (context, next) => {
   const { pathname, search } = context.url;
   const sessionToken = context.cookies.get(SESSION_COOKIE)?.value;
-  const user = verifySessionToken(sessionToken);
-  const expired = !user && isExpiredSessionToken(sessionToken);
+  const user = await verifySessionToken(sessionToken);
+  const expired = !user && (await isExpiredSessionToken(sessionToken));
   context.locals.user = user;
 
   // Normalize trailing slash for page matching (except root '/')

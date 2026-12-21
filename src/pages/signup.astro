@@ -6,7 +6,7 @@ import { hasEmailProvider } from '../lib/auth/serverAuth';
 if (Astro.locals.user) {
   return Astro.redirect('/home', 302);
 }
-const otpEnabled = hasEmailProvider();
+const otpEnabled = await hasEmailProvider();
 ---
 
 <BaseLayout title="Sign Up | Zubizi Graphic Design" description="Create your Zubizi Graphic Design account to unlock the graphic editor, AI suite, and Zubizi Flow.">
