@@ -1,7 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import nodemailer from 'nodemailer';
 import { getServerEnv } from '../providers/registry';
 
 export interface AuthUser {
@@ -35,44 +34,84 @@ interface OtpChallenge {
 export const SESSION_COOKIE = 'zb_session';
 export const CHALLENGE_COOKIE = 'zb_otp_challenge';
 
+// In-memory fallback for serverless/edge runtimes (e.g. Cloudflare Workers) where
+// local disk is ephemeral/read-only. On Node servers, data also persists to .data/*.json.
+const memStore = ((globalThis as unknown as {
+  __zbAuthMem?: { users: AuthUser[]; challenges: OtpChallenge[]; secret: string };
+}).__zbAuthMem ??= { users: [], challenges: [], secret: '' });
+
 const DATA_DIR = getServerEnv('ZUBIZI_DATA_DIR')
   ? path.resolve(getServerEnv('ZUBIZI_DATA_DIR'))
-  : path.resolve(process.cwd(), '.data');
+  : (() => { try { return path.resolve(process.cwd(), '.data'); } catch { return '/tmp/.data'; } })();
 const USERS_FILE = path.join(DATA_DIR, 'users.json');
 const CHALLENGES_FILE = path.join(DATA_DIR, 'otp-challenges.json');
 const SECRET_FILE = path.join(DATA_DIR, '.auth-secret');
 
-function ensureDir() {
-  if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
+function canUseFs(): boolean {
+  try {
+    return typeof fs?.existsSync === 'function' && typeof fs?.writeFileSync === 'function';
+  } catch {
+    return false;
+  }
+}
+
+function ensureDir(): boolean {
+  if (!canUseFs()) return false;
+  try {
+    if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function getAuthSecret(): string {
   const fromEnv = getServerEnv('AUTH_SECRET');
   if (fromEnv && fromEnv.length >= 16) return fromEnv;
-  ensureDir();
-  if (fs.existsSync(SECRET_FILE)) {
-    const existing = fs.readFileSync(SECRET_FILE, 'utf8').trim();
-    if (existing.length >= 32) return existing;
+  if (memStore.secret.length >= 32) return memStore.secret;
+  try {
+    if (ensureDir() && fs.existsSync(SECRET_FILE)) {
+      const existing = fs.readFileSync(SECRET_FILE, 'utf8').trim();
+      if (existing.length >= 32) {
+        memStore.secret = existing;
+        return existing;
+      }
+    }
+    const generated = crypto.randomBytes(32).toString('hex');
+    memStore.secret = generated;
+    if (ensureDir()) fs.writeFileSync(SECRET_FILE, generated, { mode: 0o600 });
+    return generated;
+  } catch {
+    const generated = crypto.randomBytes(32).toString('hex');
+    memStore.secret = generated;
+    return generated;
   }
-  const generated = crypto.randomBytes(32).toString('hex');
-  fs.writeFileSync(SECRET_FILE, generated, { mode: 0o600 });
-  return generated;
 }
 
 function readJson<T>(file: string, fallback: T): T {
   try {
-    if (!fs.existsSync(file)) return fallback;
-    return JSON.parse(fs.readFileSync(file, 'utf8')) as T;
+    if (canUseFs() && fs.existsSync(file)) {
+      return JSON.parse(fs.readFileSync(file, 'utf8')) as T;
+    }
   } catch {
-    return fallback;
+    // fall through to in-memory store
   }
+  if (file === USERS_FILE) return memStore.users as unknown as T;
+  if (file === CHALLENGES_FILE) return memStore.challenges as unknown as T;
+  return fallback;
 }
 
 function writeJsonAtomic(file: string, data: unknown): void {
-  ensureDir();
-  const tmp = `${file}.${process.pid}.${Date.now()}.tmp`;
-  fs.writeFileSync(tmp, JSON.stringify(data, null, 2), { mode: 0o600 });
-  fs.renameSync(tmp, file);
+  if (file === USERS_FILE) memStore.users = data as AuthUser[];
+  if (file === CHALLENGES_FILE) memStore.challenges = data as OtpChallenge[];
+  try {
+    if (!ensureDir()) return;
+    const tmp = `${file}.${typeof process !== 'undefined' ? process.pid : 1}.${Date.now()}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify(data, null, 2), { mode: 0o600 });
+    fs.renameSync(tmp, file);
+  } catch {
+    // In-memory store already updated for Cloudflare Workers / read-only FS
+  }
 }
 
 function scryptHash(password: string, saltHex: string): string {
@@ -226,7 +265,26 @@ export async function sendVerificationEmail(to: string, name: string, code: stri
 
   const smtpHost = getServerEnv('SMTP_HOST');
   if (smtpHost) {
+    // Only attempt raw SMTP on full Node.js runtimes; Cloudflare Workers should use RESEND_API_KEY (HTTP fetch).
+    const isNodeRuntime = typeof process !== 'undefined' && Boolean(process.versions?.node) && !('Cloudflare' in globalThis);
+    if (!isNodeRuntime) {
+      return {
+        sent: false,
+        provider: 'smtp',
+        error: 'Raw SMTP is not supported on Cloudflare Workers. Set RESEND_API_KEY in Cloudflare Variables & Secrets for email verification.',
+      };
+    }
     try {
+      const pkg = 'nodemailer';
+      const mod = await import(/* @vite-ignore */ pkg);
+      const nodemailer = (mod.default || mod) as {
+        createTransport(options: {
+          host?: string;
+          port?: number;
+          secure?: boolean;
+          auth?: { user: string; pass: string };
+        }): { sendMail(options: { from: string; to: string; subject: string; text?: string; html?: string }): Promise<{ messageId?: string }> };
+      };
       const transporter = nodemailer.createTransport({
         host: smtpHost,
         port: Number(getServerEnv('SMTP_PORT')) || 587,
@@ -238,7 +296,7 @@ export async function sendVerificationEmail(to: string, name: string, code: stri
       await transporter.sendMail({ from, to, subject, text, html });
       return { sent: true, provider: 'smtp' };
     } catch (err) {
-      return { sent: false, provider: 'smtp', error: err instanceof Error ? err.message : 'SMTP email delivery failed.' };
+      return { sent: false, provider: 'smtp', error: err instanceof Error ? err.message : 'SMTP email delivery failed (use RESEND_API_KEY on Cloudflare Workers).' };
     }
   }
 

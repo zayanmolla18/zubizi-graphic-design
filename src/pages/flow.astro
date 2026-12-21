@@ -19,10 +19,14 @@ import Icon from '../components/shared/Icon.astro';
 
       <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">
         <span id="flow-provider-badge" class="badge badge-warning">Checking providers…</span>
+        <button type="button" class="btn btn-spark btn-sm" id="flow-render-local-btn">
+          <Icon name="play" size={14} />
+          Render Video (.webm)
+        </button>
         <button type="button" class="btn btn-ghost btn-sm" style="color:#e5e0f8;" id="flow-view-toggle">Storyboard Grid</button>
         <button type="button" class="btn btn-secondary btn-sm" style="background:rgba(255,255,255,0.08);color:#fff;border-color:rgba(255,255,255,0.18);" id="flow-export-btn">
           <Icon name="download" size={14} />
-          Export Storyboard
+          Export JSON
         </button>
       </div>
     </header>
@@ -290,6 +294,7 @@ import Icon from '../components/shared/Icon.astro';
   import { createId } from '../lib/editor/defaults';
   import { getFlowProject, saveFlowProject } from '../lib/storage/localStore';
   import { exportBlobDownload, safeFileName } from '../lib/export/canvasExporter';
+  import { renderMotionVideoWebm } from '../lib/export/motionVideo';
   import { fetchProviderStatus, showToast } from '../scripts/shared/ui';
 
   let flow = getFlowProject();
@@ -504,8 +509,8 @@ import Icon from '../components/shared/Icon.astro';
       const data = await res.json();
       if (!res.ok || !data.ok) {
         sc.status = 'needs-provider';
-        sc.statusMessage = data.error || 'No provider configured.';
-        showToast(isVideo ? 'Connect a video provider in .env' : 'Connect an image provider in .env', 'error');
+        sc.statusMessage = data.error || 'No cloud AI provider configured — use Render Video (.webm) for free local video.';
+        showToast(isVideo ? 'No cloud AI key — click Render Video (.webm) for free local video' : 'Connect an image provider in .env', 'error');
       } else {
         sc.status = 'ready';
         sc.statusMessage = `Generated via ${data.provider}`;
@@ -528,6 +533,44 @@ import Icon from '../components/shared/Icon.astro';
     const blob = new Blob([JSON.stringify(flow, null, 2)], { type: 'application/json' });
     exportBlobDownload(blob, safeFileName(flow.title, 'storyboard.json'));
     showToast('Exported storyboard JSON', 'success');
+  });
+
+  // Render all timeline scenes into one real downloadable local .webm motion video!
+  document.getElementById('flow-render-local-btn')?.addEventListener('click', async () => {
+    const btn = document.getElementById('flow-render-local-btn') as HTMLButtonElement;
+    btn.disabled = true;
+    const orig = btn.textContent;
+    btn.textContent = 'Rendering 0%…';
+    try {
+      const clips = flow.scenes.map((s) => {
+        const refImg = flow.references.find((r) => r.id === s.characterRefId)?.imageUrl;
+        return {
+          title: s.title,
+          caption: s.description || s.prompt,
+          imageUrl: s.generatedImageUrl || s.sourceImageUrl || refImg,
+          aspectRatio: flow.defaultAspectRatio || s.aspectRatio,
+          durationSec: Math.min(8, Math.max(2, s.durationSec || 4)),
+          cameraMovement: s.cameraMovement,
+          style: s.style,
+          showTextOverlay: true,
+        };
+      });
+      const res = await renderMotionVideoWebm(clips, (pct) => {
+        btn.textContent = `Rendering ${pct}%…`;
+      });
+      const sc = activeScene();
+      sc.generatedVideoUrl = res.url;
+      sc.status = 'ready';
+      sc.statusMessage = 'Local WebM animatic rendered (not cloud AI)';
+      exportBlobDownload(res.blob, safeFileName(flow.title, 'webm'));
+      renderAll();
+      showToast('Rendered & downloaded full storyboard video (.webm)!', 'success');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Video export failed', 'error');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = orig || 'Render Video (.webm)';
+    }
   });
 
   renderAll();

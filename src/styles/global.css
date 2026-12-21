@@ -87,6 +87,10 @@
     outline-offset: 2px;
   }
 
+  [hidden] {
+    display: none !important;
+  }
+
   [inert], [inert] * {
     opacity: 0.5;
     cursor: default;

@@ -3,29 +3,37 @@ import DashboardLayout from '../../layouts/DashboardLayout.astro';
 import Icon from '../../components/shared/Icon.astro';
 ---
 
-<DashboardLayout title="AI Video Studio | Zubizi Graphic Design" activeNav="ai-video">
-  <span slot="topbar-left" style="font-weight:700;font-size:0.95rem;">AI Video Studio</span>
+<DashboardLayout title="Video Studio | Zubizi Graphic Design" activeNav="ai-video">
+  <span slot="topbar-left" style="font-weight:700;font-size:0.95rem;">Video Studio</span>
   <span slot="topbar-right" id="vid-provider-pill" class="badge badge-neutral">Checking…</span>
 
   <div id="vid-provider-banner" class="provider-notice">
     <Icon name="alert" size={18} />
-    <div><strong>Checking video provider availability…</strong></div>
+    <div><strong>Checking cloud AI video provider availability…</strong></div>
   </div>
 
   <div class="studio-split">
     <form id="vid-gen-form" class="card" style="padding:1.25rem;display:flex;flex-direction:column;gap:0.9rem;">
       <div class="ed-seg-row" style="display:grid;grid-template-columns:1fr 1fr;gap:0.35rem;">
-        <button type="button" class="chip is-active" style="justify-content:center;" data-vmode="text-to-video">Text-to-Video</button>
+        <button type="button" class="chip is-active" style="justify-content:center;" data-vmode="text-to-video">Text / Title Video</button>
         <button type="button" class="chip" style="justify-content:center;" data-vmode="image-to-video">Image-to-Video</button>
       </div>
+
       <div class="field">
-        <label class="field-label" for="vid-prompt">Motion &amp; Scene Prompt</label>
-        <textarea id="vid-prompt" class="textarea" placeholder="Slow camera push through a sunlit minimalist gallery, warm reflections, 24fps film grain…" required></textarea>
+        <label class="field-label" for="vid-title">Video Title (on-screen headline)</label>
+        <input type="text" id="vid-title" class="input input-sm" placeholder="e.g. Summer Collection Drop" value="Your Creativity. Without Limits." />
       </div>
+
+      <div class="field">
+        <label class="field-label" for="vid-prompt">Motion Prompt / Subtitle Copy</label>
+        <textarea id="vid-prompt" class="textarea" placeholder="Slow camera push through a sunlit minimalist gallery, warm reflections, launch announcement…" required></textarea>
+      </div>
+
       <div class="field" id="vid-ref-wrap" hidden>
-        <label class="field-label" for="vid-ref">Starting Frame / Reference Image</label>
+        <label class="field-label" for="vid-ref">Starting Frame / Photo (animates smoothly in browser)</label>
         <input type="file" id="vid-ref" class="input input-sm" accept="image/*" style="padding:0.25rem;" />
       </div>
+
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.65rem;">
         <div class="field">
           <label class="field-label" for="vid-ratio">Aspect Ratio</label>
@@ -36,41 +44,76 @@ import Icon from '../../components/shared/Icon.astro';
         <div class="field">
           <label class="field-label" for="vid-dur">Duration</label>
           <select id="vid-dur" class="select input-sm">
-            <option value="5">5 seconds</option>
+            <option value="3">3 seconds</option>
+            <option value="5" selected>5 seconds</option>
             <option value="8">8 seconds</option>
             <option value="10">10 seconds</option>
           </select>
         </div>
       </div>
+
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.65rem;">
         <div class="field">
           <label class="field-label" for="vid-style">Visual Style</label>
           <select id="vid-style" class="select input-sm">
-            <option>Cinematic</option><option>Photorealistic</option><option>3D Render</option><option>Luxury Commercial</option><option>Anime</option><option>Documentary</option>
+            <option>Cinematic</option><option>Luxury Commercial</option><option>Editorial</option><option>3D Render</option><option>Neon Cyberpunk</option><option>Minimalist Studio</option><option>Documentary</option><option>Anime</option>
           </select>
         </div>
         <div class="field">
           <label class="field-label" for="vid-cam">Camera Movement</label>
           <select id="vid-cam" class="select input-sm">
-            <option>Static</option><option>Dolly In</option><option>Dolly Out</option><option>Pan Left</option><option>Pan Right</option><option>Orbit</option><option>Crane Up</option><option>Handheld Tracking</option>
+            <option>Dolly In</option><option>Dolly Out</option><option>Pan Left</option><option>Pan Right</option><option>Tilt Up</option><option>Tilt Down</option><option>Orbit</option><option>Crane Up</option><option>Handheld Tracking</option><option>Static</option>
           </select>
         </div>
       </div>
-      <button type="submit" class="btn btn-primary" id="vid-submit-btn"><Icon name="video" size={16} /> Queue Video Generation</button>
-      <a href="/flow" class="btn btn-secondary btn-sm" style="justify-content:center;">Build Multi-Scene Storyboard in Zubizi Flow →</a>
+
+      <label style="display:flex;align-items:center;gap:0.45rem;font-size:0.82rem;color:var(--text-secondary);">
+        <input type="checkbox" id="vid-show-text" checked />
+        Show animated title &amp; caption overlay
+      </label>
+
+      <!-- REAL FREE BROWSER MOTION VIDEO RENDERER (works right now with ZERO API key!) -->
+      <button type="button" class="btn btn-spark" id="vid-local-btn">
+        <Icon name="play" size={16} />
+        Make Motion Video Now (Free · WebM)
+      </button>
+
+      <!-- OPTIONAL CLOUD AI VIDEO (runs when RUNWAY/LUMA/REPLICATE key is in .env) -->
+      <button type="submit" class="btn btn-secondary btn-sm" id="vid-submit-btn">
+        <Icon name="sparkles" size={15} />
+        Generate with Cloud AI Provider
+      </button>
+
+      <a href="/flow" class="btn btn-ghost btn-sm" style="justify-content:center;">Build Multi-Scene Video in Zubizi Flow →</a>
     </form>
 
     <div style="display:flex;flex-direction:column;gap:1rem;">
-      <section class="card" style="padding:1.25rem;min-height:290px;display:flex;flex-direction:column;gap:0.8rem;">
-        <h2 style="font-size:1.02rem;">Preview Player</h2>
-        <div id="vid-preview-area" class="empty-state" style="flex:1;background:#0e0a1b;border-color:#2d2547;color:#b9b2cf;">
-          <Icon name="play" size={32} />
-          <p style="font-size:0.88rem;max-width:40ch;">Generated video files appear here once a real video provider (<code>RUNWAY_API_KEY</code>, <code>LUMA_API_KEY</code>, or <code>REPLICATE_API_TOKEN</code>) supplies an output URL.</p>
+      <section class="card" style="padding:1.25rem;min-height:320px;display:flex;flex-direction:column;gap:0.85rem;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;flex-wrap:wrap;">
+          <h2 style="font-size:1.02rem;">Preview Player</h2>
+          <a id="vid-download-link" class="btn btn-primary btn-sm" hidden download="zubizi-video.webm">
+            <Icon name="download" size={14} /> Download WebM
+          </a>
+        </div>
+
+        <div id="vid-progress-wrap" hidden style="display:flex;flex-direction:column;gap:0.3rem;">
+          <div style="display:flex;justify-content:space-between;font-size:0.78rem;">
+            <span id="vid-progress-label">Rendering…</span>
+            <span class="mono" id="vid-progress-pct">0%</span>
+          </div>
+          <progress id="vid-progress-bar" max="100" value="0" style="width:100%;height:8px;"></progress>
+        </div>
+
+        <div id="vid-preview-area" class="empty-state" style="flex:1;background:#201439;border-color:rgba(237,97,38,0.28);color:#e2dfeb;">
+          <Icon name="play" size={34} />
+          <p style="font-size:0.9rem;max-width:42ch;">
+            Click <strong>Make Motion Video Now</strong> to render a real downloadable <code>.webm</code> video with smooth camera motion right in your browser (no API key needed).
+          </p>
         </div>
       </section>
 
       <section>
-        <h2 style="font-size:1rem;margin-bottom:0.65rem;">Generation Queue</h2>
+        <h2 style="font-size:1rem;margin-bottom:0.65rem;">Video History &amp; Queue</h2>
         <div id="vid-queue-list" style="display:flex;flex-direction:column;gap:0.65rem;"></div>
       </section>
     </div>
@@ -78,12 +121,13 @@ import Icon from '../../components/shared/Icon.astro';
 </DashboardLayout>
 
 <style>
-  .studio-split { display: grid; grid-template-columns: minmax(290px, 380px) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+  .studio-split { display: grid; grid-template-columns: minmax(290px, 390px) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
   @media (max-width: 960px) { .studio-split { grid-template-columns: 1fr; } }
 </style>
 
 <script>
   import { createId } from '../../lib/editor/defaults';
+  import { renderMotionVideoWebm } from '../../lib/export/motionVideo';
   import { getVideoJobs, saveVideoJobs } from '../../lib/storage/localStore';
   import { fetchProviderStatus, showToast } from '../../scripts/shared/ui';
 
@@ -93,13 +137,19 @@ import Icon from '../../components/shared/Icon.astro';
   const pill = document.getElementById('vid-provider-pill')!;
   const banner = document.getElementById('vid-provider-banner')!;
   const queueList = document.getElementById('vid-queue-list')!;
+  const previewArea = document.getElementById('vid-preview-area')!;
+  const dlLink = document.getElementById('vid-download-link') as HTMLAnchorElement;
+  const progWrap = document.getElementById('vid-progress-wrap')!;
+  const progBar = document.getElementById('vid-progress-bar') as HTMLProgressElement;
+  const progPct = document.getElementById('vid-progress-pct')!;
+  const progLabel = document.getElementById('vid-progress-label')!;
 
   const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
   const renderQueue = () => {
     const jobs = getVideoJobs();
     if (!jobs.length) {
-      queueList.innerHTML = `<div class="muted" style="font-size:0.84rem;">Queue is empty.</div>`;
+      queueList.innerHTML = `<div class="muted" style="font-size:0.84rem;">No videos created yet. Click <strong>Make Motion Video Now</strong> to render your first clip.</div>`;
       return;
     }
     queueList.innerHTML = jobs
@@ -107,13 +157,13 @@ import Icon from '../../components/shared/Icon.astro';
         (j) => `<div class="card" style="padding:0.85rem 1rem;display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;">
           <div style="min-width:0;flex:1;">
             <div style="display:flex;align-items:center;gap:0.45rem;margin-bottom:0.2rem;">
-              <span class="badge ${j.status === 'completed' ? 'badge-success' : j.status === 'queued' ? 'badge-violet' : 'badge-warning'}">${j.status}</span>
+              <span class="badge ${j.status === 'completed' ? 'badge-success' : j.status === 'queued' ? 'badge-violet' : 'badge-warning'}">${esc(j.provider || j.status)}</span>
               <span class="mono muted" style="font-size:0.74rem;">${j.aspectRatio} · ${j.durationSec}s · ${esc(j.cameraMovement)}</span>
             </div>
             <div style="font-size:0.86rem;font-weight:500;">${esc(j.prompt)}</div>
             ${j.error ? `<div class="muted" style="font-size:0.76rem;margin-top:0.2rem;">${esc(j.error)}</div>` : ''}
           </div>
-          ${j.videoUrl ? `<a href="${j.videoUrl}" download class="btn btn-secondary btn-sm">Download MP4</a>` : ''}
+          ${j.videoUrl && j.videoUrl.startsWith('http') ? `<a href="${j.videoUrl}" download class="btn btn-secondary btn-sm">Download</a>` : ''}
         </div>`
       )
       .join('');
@@ -122,13 +172,14 @@ import Icon from '../../components/shared/Icon.astro';
   void fetchProviderStatus().then((st) => {
     if (st?.video?.configured) {
       pill.className = 'badge badge-success';
-      pill.textContent = `Connected · ${st.video.activeProvider}`;
+      pill.textContent = `Cloud AI: ${st.video.activeProvider}`;
       banner.classList.add('is-connected');
-      banner.innerHTML = `<div><strong>Video provider connected (${esc(st.video.activeProvider || '')})</strong>Cloud video generation incurs provider compute billing.</div>`;
+      banner.innerHTML = `<div><strong>Cloud AI video provider connected (${esc(st.video.activeProvider || '')})</strong>You can use either <em>Make Motion Video Now</em> (free local WebM) or <em>Generate with Cloud AI Provider</em>.</div>`;
     } else {
-      pill.className = 'badge badge-warning';
-      pill.textContent = 'Not connected';
-      banner.innerHTML = `<div><strong>No video provider configured</strong>Set <code>RUNWAY_API_KEY</code>, <code>LUMA_API_KEY</code>, or <code>REPLICATE_API_TOKEN</code> in <code>.env</code> to enable video rendering. You can still plan full multi-scene storyboards in <a href="/flow" style="text-decoration:underline;font-weight:600;">Zubizi Flow</a>.</div>`;
+      pill.className = 'badge badge-success';
+      pill.textContent = 'Local WebM Ready';
+      banner.classList.add('is-connected');
+      banner.innerHTML = `<div><strong>Local Motion Video Ready (Free · No API Key Needed)</strong>Click the orange <span style="font-weight:700;color:#ed6126;">Make Motion Video Now</span> button to render real downloadable <code>.webm</code> motion videos from your title, prompt, or uploaded photo. <em>Cloud AI video generation (Runway/Luma/Replicate) is optional and requires an API key in <code>.env</code>.</em></div>`;
     }
   });
 
@@ -149,6 +200,81 @@ import Icon from '../../components/shared/Icon.astro';
     r.readAsDataURL(f);
   });
 
+  // REAL FREE LOCAL MOTION VIDEO (.webm)
+  document.getElementById('vid-local-btn')?.addEventListener('click', async () => {
+    const title = (document.getElementById('vid-title') as HTMLInputElement).value.trim() || 'Zubizi Video';
+    const prompt = (document.getElementById('vid-prompt') as HTMLTextAreaElement).value.trim() || 'Created with Zubizi Graphic Design Studio';
+    const aspectRatio = (document.getElementById('vid-ratio') as HTMLSelectElement).value;
+    const durationSec = Number((document.getElementById('vid-dur') as HTMLSelectElement).value) || 5;
+    const style = (document.getElementById('vid-style') as HTMLSelectElement).value;
+    const cameraMovement = (document.getElementById('vid-cam') as HTMLSelectElement).value;
+    const showTextOverlay = (document.getElementById('vid-show-text') as HTMLInputElement).checked;
+    const localBtn = document.getElementById('vid-local-btn') as HTMLButtonElement;
+
+    localBtn.disabled = true;
+    localBtn.textContent = 'Rendering video…';
+    progWrap.hidden = false;
+    progBar.value = 0;
+    dlLink.hidden = true;
+    previewArea.innerHTML = `<div class="muted" style="font-size:0.9rem;">Recording smooth 30fps motion video in your browser… (${durationSec}s)</div>`;
+
+    try {
+      const result = await renderMotionVideoWebm(
+        [
+          {
+            title,
+            caption: prompt,
+            imageUrl: mode === 'image-to-video' && refDataUrl ? refDataUrl : undefined,
+            aspectRatio,
+            durationSec,
+            cameraMovement,
+            style,
+            showTextOverlay,
+          },
+        ],
+        (pct, label) => {
+          progBar.value = pct;
+          progPct.textContent = `${pct}%`;
+          progLabel.textContent = label;
+        }
+      );
+
+      previewArea.className = '';
+      previewArea.style.background = '#0b0814';
+      previewArea.innerHTML = `<video src="${result.url}" controls autoplay loop playsinline style="width:100%;max-height:420px;border-radius:10px;display:block;"></video>`;
+      dlLink.href = result.url;
+      dlLink.download = `${title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'zubizi-video'}.webm`;
+      dlLink.hidden = false;
+
+      const jobs = getVideoJobs();
+      jobs.unshift({
+        id: createId('mv'),
+        mode,
+        prompt: `${title} — ${prompt}`,
+        aspectRatio,
+        durationSec,
+        style,
+        cameraMovement,
+        status: 'completed',
+        provider: 'Local WebM (Canvas)',
+        referenceName: refName || undefined,
+        createdAt: new Date().toISOString(),
+      });
+      saveVideoJobs(jobs);
+      renderQueue();
+      showToast('Video rendered! Click Download WebM to save.', 'success');
+    } catch (err) {
+      previewArea.className = 'provider-notice';
+      previewArea.textContent = err instanceof Error ? err.message : 'Video rendering failed in this browser.';
+      showToast('Could not render video', 'error');
+    } finally {
+      localBtn.disabled = false;
+      localBtn.textContent = 'Make Motion Video Now (Free · WebM)';
+      setTimeout(() => { progWrap.hidden = true; }, 1200);
+    }
+  });
+
+  // OPTIONAL CLOUD AI VIDEO SUBMISSION
   document.getElementById('vid-gen-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const prompt = (document.getElementById('vid-prompt') as HTMLTextAreaElement).value.trim();
@@ -176,14 +302,14 @@ import Icon from '../../components/shared/Icon.astro';
         style,
         cameraMovement,
         status: data.ok ? 'queued' : 'unconfigured',
-        provider: data.provider || null,
+        provider: data.provider || 'Cloud AI unset',
         referenceName: refName || undefined,
         error: data.ok ? undefined : data.error,
         createdAt: new Date().toISOString(),
       });
       saveVideoJobs(jobs);
       renderQueue();
-      showToast(data.ok ? 'Video job queued on provider' : 'No video provider connected — logged status in queue', data.ok ? 'success' : 'error');
+      showToast(data.ok ? 'Cloud AI video job queued' : 'No cloud AI video key in .env — use Make Motion Video Now for free local video', data.ok ? 'success' : 'error');
     } finally {
       btn.disabled = false;
     }

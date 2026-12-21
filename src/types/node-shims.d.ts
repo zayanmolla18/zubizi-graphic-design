@@ -20,20 +20,3 @@ declare module 'nodemailer' {
   };
   export default nodemailer;
 }
-
-declare module 'node:fs';
-declare module 'node:path';
-declare module 'node:crypto';
-
-declare const process: {
-  cwd(): string;
-  pid: number;
-  env: Record<string, string | undefined>;
-};
-
-declare const Buffer: {
-  from(input: string, encoding?: string): {
-    length: number;
-    toString(encoding?: string): string;
-  };
-};
