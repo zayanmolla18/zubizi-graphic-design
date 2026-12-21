@@ -3,7 +3,7 @@ import DashboardLayout from '../layouts/DashboardLayout.astro';
 import Icon from '../components/shared/Icon.astro';
 ---
 
-<DashboardLayout title="Presentation Editor | Zubizi Graphic Design" activeNav="presentations">
+<DashboardLayout title="Presentation Editor | Zubizi Graphic Design" activeNav="presentations" isDesignWorkspace={true}>
   <span slot="topbar-left" style="font-weight:700;font-size:0.95rem;">Presentations</span>
   <div slot="topbar-right" style="display:flex;gap:0.45rem;">
     <a href="/ai/presentation" class="btn btn-secondary btn-sm"><Icon name="sparkles" size={14} /> AI Deck Builder</a>

@@ -3,7 +3,7 @@ import DashboardLayout from '../layouts/DashboardLayout.astro';
 import Icon from '../components/shared/Icon.astro';
 ---
 
-<DashboardLayout title="Document Editor | Zubizi Graphic Design" activeNav="documents">
+<DashboardLayout title="Document Editor | Zubizi Graphic Design" activeNav="documents" isDesignWorkspace={true}>
   <span slot="topbar-left" style="font-weight:700;font-size:0.95rem;">Documents</span>
   <div slot="topbar-right" style="display:flex;gap:0.45rem;">
     <button type="button" class="btn btn-secondary btn-sm" id="doc-md-btn">Export Markdown</button>

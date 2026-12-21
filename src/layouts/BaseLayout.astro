@@ -6,13 +6,18 @@ interface Props {
   title: string;
   description?: string;
   forceDark?: boolean;
+  isDesignWorkspace?: boolean;
 }
 
 const {
   title,
   description = 'Zubizi Graphic Design — AI-powered graphic design, presentation, document, and cinematic storytelling studio.',
   forceDark = false,
+  isDesignWorkspace = false,
 } = Astro.props;
+
+const sessionUser = Astro.locals.user;
+const serverNow = Date.now();
 ---
 
 <!DOCTYPE html>
@@ -44,6 +49,91 @@ const {
   <body class={forceDark ? 'force-dark-brand' : ''}>
     <a href="#main-content" class="skip-link">Skip to main content</a>
     <slot />
+    {sessionUser && (
+      <div
+        id="zb-session-meta"
+        hidden
+        data-user-id={sessionUser.id}
+        data-session-id={sessionUser.sessionId}
+        data-email={sessionUser.email}
+        data-expires-at={String(sessionUser.expiresAt)}
+        data-server-now={String(serverNow)}
+        data-design-workspace={isDesignWorkspace ? 'true' : 'false'}
+      ></div>
+    )}
     <div id="zb-toast-region" class="zb-toast-region" aria-live="polite" aria-atomic="false"></div>
+    <script>
+      import { initSessionWatcher } from '../scripts/shared/sessionWatcher';
+      initSessionWatcher();
+    </script>
   </body>
 </html>
+
+<style is:global>
+  #zb-session-grace-banner {
+    position: fixed;
+    right: 1rem;
+    bottom: 3.75rem;
+    z-index: 950;
+    width: min(440px, calc(100vw - 2rem));
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.9rem;
+    padding: 0.9rem 1rem;
+    border-radius: 14px;
+    background: #201439;
+    color: #f0f0f0;
+    border: 1.5px solid #ed6126;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.42);
+    font-family: var(--font-sans);
+  }
+  #zb-session-grace-banner .zb-grace-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    min-width: 0;
+  }
+  #zb-session-grace-banner strong {
+    font-size: 0.88rem;
+    color: #ff9c6e;
+    line-height: 1.25;
+  }
+  #zb-session-grace-banner span {
+    font-size: 0.8rem;
+    line-height: 1.38;
+    color: #f0f0f0;
+  }
+  #zb-session-grace-banner small {
+    font-size: 0.72rem;
+    color: rgba(240, 240, 240, 0.72);
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #zb-grace-finish-btn {
+    flex-shrink: 0;
+    padding: 0.56rem 0.85rem;
+    border: 0;
+    border-radius: 10px;
+    background: #ed6126;
+    color: #ffffff;
+    font-family: var(--font-sans);
+    font-size: 0.8rem;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  #zb-grace-finish-btn:hover {
+    background: #d9541b;
+  }
+  @media (max-width: 560px) {
+    #zb-session-grace-banner {
+      flex-direction: column;
+      align-items: stretch;
+      bottom: 4.25rem;
+    }
+    #zb-grace-finish-btn {
+      width: 100%;
+    }
+  }
+</style>

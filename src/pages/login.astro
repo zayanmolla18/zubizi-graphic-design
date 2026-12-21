@@ -9,6 +9,7 @@ if (Astro.locals.user) {
 
 const nextParam = Astro.url.searchParams.get('next') || '/home';
 const registered = Astro.url.searchParams.get('registered') === '1';
+const expired = Astro.url.searchParams.get('reason') === 'expired';
 const prefillEmail = Astro.url.searchParams.get('email') || '';
 const otpEnabled = hasEmailProvider();
 ---
@@ -58,6 +59,12 @@ const otpEnabled = hasEmailProvider();
             </div>
           )}
 
+          {expired && (
+            <div class="za-alert za-alert-warn">
+              Your 48-hour session ended and your account was automatically signed out. Sign in again to continue.
+            </div>
+          )}
+
           <div id="login-error" class="za-alert za-alert-error" hidden></div>
 
           <div class="field">
@@ -93,6 +100,9 @@ const otpEnabled = hasEmailProvider();
             {otpEnabled ? 'Sign In & Send Code' : 'Sign In'}
           </button>
 
+          <p class="za-footer-text">
+            You stay signed in for <strong>48 hours</strong> on this device.
+          </p>
           <p class="za-footer-text">
             Don’t have an account? <a href="/signup">Sign Up</a>
           </p>
@@ -353,6 +363,7 @@ const otpEnabled = hasEmailProvider();
   .za-alert { padding: 0.78rem 0.95rem; border-radius: 10px; font-size: 0.84rem; line-height: 1.45; font-weight: 500; }
   .za-alert-error { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; }
   .za-alert-success { background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; }
+  .za-alert-warn { background: #fff7ed; border: 1px solid #fdba74; color: #9a3412; }
 
   .za-otp-group { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.5rem; width: 100%; }
   .za-otp-box { width: 100%; min-width: 0; height: 54px; padding: 0; box-sizing: border-box; text-align: center; font-size: 1.45rem; font-weight: 800; border-radius: 12px; border: 2px solid #d4d1dc; background: #f0f0f0; color: #201439; font-family: var(--font-mono); }

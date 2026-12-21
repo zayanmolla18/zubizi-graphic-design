@@ -18,6 +18,11 @@ export interface SessionUser {
   email: string;
 }
 
+export interface ActiveSessionUser extends SessionUser {
+  expiresAt: number;
+  sessionId: string;
+}
+
 interface OtpChallenge {
   id: string;
   userId: string;
@@ -33,12 +38,16 @@ interface OtpChallenge {
 
 export const SESSION_COOKIE = 'zb_session';
 export const CHALLENGE_COOKIE = 'zb_otp_challenge';
+export const SESSION_TTL_HOURS = 48;
+export const SESSION_TTL_SEC = SESSION_TTL_HOURS * 60 * 60;
+export const SESSION_TTL_MS = SESSION_TTL_SEC * 1000;
 
 // In-memory fallback for serverless/edge runtimes (e.g. Cloudflare Workers) where
 // local disk is ephemeral/read-only. On Node servers, data also persists to .data/*.json.
 const memStore = ((globalThis as unknown as {
-  __zbAuthMem?: { users: AuthUser[]; challenges: OtpChallenge[]; secret: string };
-}).__zbAuthMem ??= { users: [], challenges: [], secret: '' });
+  __zbAuthMem?: { users: AuthUser[]; challenges: OtpChallenge[]; secret: string; revokedSids: Record<string, number> };
+}).__zbAuthMem ??= { users: [], challenges: [], secret: '', revokedSids: {} });
+memStore.revokedSids ??= {};
 
 const DATA_DIR = getServerEnv('ZUBIZI_DATA_DIR')
   ? path.resolve(getServerEnv('ZUBIZI_DATA_DIR'))
@@ -179,33 +188,93 @@ export function verifyUserCredentials(email: string, password: string): AuthUser
 }
 
 // --- Session Cookies ---
-export function createSessionToken(user: SessionUser): string {
-  const payload = {
+interface SessionPayload extends SessionUser {
+  iat?: number;
+  exp: number;
+  sid?: string;
+}
+
+function pruneRevokedSids(now: number): void {
+  for (const [sid, exp] of Object.entries(memStore.revokedSids)) {
+    if (exp <= now) delete memStore.revokedSids[sid];
+  }
+}
+
+export function revokeSessionId(sessionId: string | undefined, expiresAt?: number): void {
+  if (!sessionId) return;
+  const now = Date.now();
+  pruneRevokedSids(now);
+  memStore.revokedSids[sessionId] = Math.max(expiresAt || 0, now + SESSION_TTL_MS);
+}
+
+export function createSessionToken(user: SessionUser, ttlMs: number = SESSION_TTL_MS): string {
+  const now = Date.now();
+  const payload: SessionPayload = {
     id: user.id,
     name: user.name,
     email: user.email,
-    exp: Date.now() + 7 * 24 * 60 * 60 * 1000, // 7 days
+    iat: now,
+    exp: now + ttlMs,
+    sid: crypto.randomBytes(12).toString('hex'),
   };
   const b64 = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
   return `${b64}.${signPayload(b64)}`;
 }
 
-export function verifySessionToken(token: string | undefined): SessionUser | null {
-  if (!token) return null;
+export function inspectSessionToken(token: string | undefined): {
+  validSignature: boolean;
+  expired: boolean;
+  revoked: boolean;
+  user: ActiveSessionUser | null;
+} {
+  if (!token) return { validSignature: false, expired: false, revoked: false, user: null };
   const parts = token.split('.');
-  if (parts.length !== 2) return null;
+  if (parts.length !== 2) return { validSignature: false, expired: false, revoked: false, user: null };
   const [b64, sig] = parts;
   const expected = signPayload(b64);
   try {
     const a = Buffer.from(sig, 'utf8');
     const b = Buffer.from(expected, 'utf8');
-    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
-    const payload = JSON.parse(Buffer.from(b64, 'base64url').toString('utf8')) as SessionUser & { exp: number };
-    if (!payload?.id || !payload?.email || Date.now() > payload.exp) return null;
-    return { id: payload.id, name: payload.name, email: payload.email };
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+      return { validSignature: false, expired: false, revoked: false, user: null };
+    }
+    const payload = JSON.parse(Buffer.from(b64, 'base64url').toString('utf8')) as SessionPayload;
+    if (!payload?.id || !payload?.email || typeof payload.exp !== 'number') {
+      return { validSignature: false, expired: false, revoked: false, user: null };
+    }
+    const now = Date.now();
+    pruneRevokedSids(now);
+    const sid = payload.sid || '';
+    const revoked = Boolean(sid && memStore.revokedSids[sid]);
+    const expired = now >= payload.exp;
+    return {
+      validSignature: true,
+      expired,
+      revoked,
+      user: {
+        id: payload.id,
+        name: payload.name,
+        email: payload.email,
+        expiresAt: payload.exp,
+        sessionId: sid,
+      },
+    };
   } catch {
+    return { validSignature: false, expired: false, revoked: false, user: null };
+  }
+}
+
+export function verifySessionToken(token: string | undefined): ActiveSessionUser | null {
+  const inspected = inspectSessionToken(token);
+  if (!inspected.validSignature || inspected.expired || inspected.revoked || !inspected.user) {
     return null;
   }
+  return inspected.user;
+}
+
+export function isExpiredSessionToken(token: string | undefined): boolean {
+  const inspected = inspectSessionToken(token);
+  return inspected.validSignature && inspected.expired && !inspected.revoked;
 }
 
 export function sanitizeNextPath(raw: string | null | undefined): string {

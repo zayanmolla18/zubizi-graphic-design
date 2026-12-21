@@ -192,16 +192,35 @@ export function bootGraphicEditor(): void {
     redoBtn.disabled = redoStack.length === 0;
   };
 
+  const flushSaveNow = () => {
+    if (saveTimer) {
+      window.clearTimeout(saveTimer);
+      saveTimer = null;
+    }
+    const ok = saveProject(project);
+    saveDot.dataset.state = ok ? 'saved' : 'error';
+    saveLabel.textContent = ok ? 'Saved locally' : 'Storage full';
+    window.dispatchEvent(new CustomEvent('zb:design-dirty', { detail: { dirty: false } }));
+    return ok;
+  };
+
   const scheduleSave = () => {
     saveDot.dataset.state = 'saving';
     saveLabel.textContent = 'Saving…';
+    window.dispatchEvent(new CustomEvent('zb:design-dirty', { detail: { dirty: true } }));
     if (saveTimer) window.clearTimeout(saveTimer);
     saveTimer = window.setTimeout(() => {
+      saveTimer = null;
       const ok = saveProject(project);
       saveDot.dataset.state = ok ? 'saved' : 'error';
       saveLabel.textContent = ok ? 'Saved locally' : 'Storage full';
+      window.dispatchEvent(new CustomEvent('zb:design-dirty', { detail: { dirty: false } }));
     }, 220);
   };
+
+  window.addEventListener('zb:flush-save', () => {
+    if (saveTimer) flushSaveNow();
+  });
 
   const undo = () => {
     if (!undoStack.length) return;
@@ -2048,6 +2067,7 @@ export function bootGraphicEditor(): void {
       else if (f === 'svg') exportPageSvg(currentPage(), project.width, project.height, project.title);
       else if (f === 'pdf') await exportProjectPdf(project, Math.min(2, sc));
       else exportProjectJson(project);
+      window.dispatchEvent(new Event('zb:design-exported'));
       showToast(`Downloaded ${f.toUpperCase()} export`, 'success');
       $<HTMLDialogElement>('ed-export-dialog')?.close();
     } catch (err) {

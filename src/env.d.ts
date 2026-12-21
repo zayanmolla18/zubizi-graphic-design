@@ -4,6 +4,8 @@ declare namespace App {
       id: string;
       name: string;
       email: string;
+      expiresAt: number;
+      sessionId: string;
     } | null;
   }
 }

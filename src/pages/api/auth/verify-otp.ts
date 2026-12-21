@@ -2,6 +2,7 @@ import type { APIRoute } from 'astro';
 import {
   CHALLENGE_COOKIE,
   SESSION_COOKIE,
+  SESSION_TTL_SEC,
   createSessionToken,
   verifyOtpChallenge,
 } from '../../../lib/auth/serverAuth';
@@ -32,7 +33,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
     httpOnly: true,
     sameSite: 'lax',
     path: '/',
-    maxAge: 7 * 24 * 60 * 60,
+    maxAge: SESSION_TTL_SEC,
   });
 
   return new Response(

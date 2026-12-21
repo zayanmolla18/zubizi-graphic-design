@@ -8,6 +8,7 @@ import { FORMAT_PRESETS } from '../lib/editor/catalog';
 interface Props {
   title: string;
   description?: string;
+  isDesignWorkspace?: boolean;
   activeNav:
     | 'home'
     | 'projects'
@@ -24,7 +25,7 @@ interface Props {
     | 'settings';
 }
 
-const { title, description, activeNav } = Astro.props;
+const { title, description, activeNav, isDesignWorkspace = false } = Astro.props;
 
 const groups = [
   {
@@ -58,7 +59,7 @@ const groups = [
 ];
 ---
 
-<BaseLayout title={title} description={description}>
+<BaseLayout title={title} description={description} isDesignWorkspace={isDesignWorkspace}>
   <div class="app-shell" id="app-shell" data-sidebar-open="false">
     <aside class="app-sidebar" aria-label="Primary workspace navigation">
       <div class="app-sidebar-brand">

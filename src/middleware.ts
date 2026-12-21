@@ -1,5 +1,5 @@
 import { defineMiddleware } from 'astro:middleware';
-import { SESSION_COOKIE, verifySessionToken } from './lib/auth/serverAuth';
+import { SESSION_COOKIE, isExpiredSessionToken, verifySessionToken } from './lib/auth/serverAuth';
 
 const PUBLIC_PAGES = new Set(['/', '/login', '/signup']);
 
@@ -19,6 +19,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
   const { pathname, search } = context.url;
   const sessionToken = context.cookies.get(SESSION_COOKIE)?.value;
   const user = verifySessionToken(sessionToken);
+  const expired = !user && isExpiredSessionToken(sessionToken);
   context.locals.user = user;
 
   // Normalize trailing slash for page matching (except root '/')
@@ -30,14 +31,24 @@ export const onRequest = defineMiddleware(async (context, next) => {
 
   // Enforce strict authentication for every protected API and page route
   if (!user) {
+    if (expired) {
+      context.cookies.delete(SESSION_COOKIE, { path: '/' });
+    }
     if (normalized.startsWith('/api/')) {
       return new Response(
-        JSON.stringify({ ok: false, error: 'Authentication required. Please sign in to access this endpoint.' }),
+        JSON.stringify({
+          ok: false,
+          expired,
+          error: expired
+            ? 'Your 48-hour session expired. Please sign in again.'
+            : 'Authentication required. Please sign in to access this endpoint.',
+        }),
         { status: 401, headers: { 'Content-Type': 'application/json' } }
       );
     }
     const nextTarget = encodeURIComponent(pathname + search);
-    return context.redirect(`/login?next=${nextTarget}`, 302);
+    const reasonParam = expired ? '&reason=expired' : '';
+    return context.redirect(`/login?next=${nextTarget}${reasonParam}`, 302);
   }
 
   return next();
